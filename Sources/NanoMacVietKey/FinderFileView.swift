@@ -12,7 +12,7 @@ struct FinderFileView {
     private let focusedElement: AXUIElement
     private let fileList: AXUIElement
     private let fileListRole: String
-    private let directory: FinderCutState.FileURLs?
+    private let windowTitle: String?
 
     static var frontmostPID: pid_t? {
         guard let app = NSWorkspace.shared.frontmostApplication,
@@ -20,7 +20,7 @@ struct FinderFileView {
         return app.processIdentifier
     }
 
-    static func focused(using reader: Reader, needsDirectory: Bool) -> Self? {
+    static func focused(using reader: Reader) -> Self? {
         guard let pid = frontmostPID, AXIsProcessTrusted() else { return nil }
         let app = AXUIElementCreateApplication(pid)
         guard reader.value(app, kAXFrontmostAttribute) as? Bool == true,
@@ -35,16 +35,14 @@ struct FinderFileView {
         }
 
         guard let list = reader.mainFileList(startingAt: focus, in: window) else { return nil }
-        let directoryURL = reader.url(window, kAXDocumentAttribute) ?? reader.url(window, kAXURLAttribute)
-        let directory = directoryURL.flatMap { FinderCutState.FileURLs([$0]) }
-        guard (!needsDirectory || directory != nil), frontmostPID == pid else { return nil }
+        guard frontmostPID == pid else { return nil }
 
-        return Self(pid: pid, window: window, focusedElement: focus,
-                    fileList: list.element, fileListRole: list.role, directory: directory)
+        return Self(pid: pid, window: window, focusedElement: focus, fileList: list.element,
+                    fileListRole: list.role, windowTitle: reader.string(window, kAXTitleAttribute))
     }
 
     func matches(_ other: Self) -> Bool {
-        pid == other.pid && directory == other.directory && CFEqual(window, other.window)
+        pid == other.pid && windowTitle == other.windowTitle && CFEqual(window, other.window)
             && CFEqual(focusedElement, other.focusedElement) && CFEqual(fileList, other.fileList)
     }
 
@@ -54,11 +52,16 @@ struct FinderFileView {
 
         var urls: [URL] = []
         for item in selected {
-            guard let url = reader.itemURL(item, depth: 2) else { return nil }
-            urls.append(url)
+            guard let url = reader.itemURL(item, depth: 2),
+                  let path = Self.pathURL(for: url) else { return nil }
+            urls.append(path)
         }
         guard let files = FinderCutState.FileURLs(urls) else { return nil }
         return .files(files)
+    }
+
+    static func pathURL(for url: NSURL) -> URL? {
+        url.isFileReferenceURL() ? url.filePathURL : url as URL
     }
 
     private func selectedElements(using reader: Reader) -> [AXUIElement]? {
@@ -75,8 +78,12 @@ struct FinderFileView {
         for child in children {
             guard let role = reader.string(child, kAXRoleAttribute) else { return nil }
             guard role == "AXSectionList" else { continue }
-            guard let selected = reader.elements(child, kAXSelectedChildrenAttribute) else { return nil }
-            sectionSelections += selected
+            if let selected = reader.elements(child, kAXSelectedChildrenAttribute) {
+                sectionSelections += selected
+            } else {
+                guard let items = reader.elements(child, kAXChildrenAttribute) else { return nil }
+                sectionSelections += items.filter { reader.value($0, kAXSelectedAttribute) as? Bool == true }
+            }
             foundSection = true
         }
         return foundSection ? sectionSelections : direct
@@ -95,7 +102,7 @@ extension FinderFileView {
             kAXRowRole, kAXCellRole, kAXImageRole, kAXStaticTextRole, kAXGroupRole, "AXSectionList"
         ]
 
-        private let deadline = ProcessInfo.processInfo.systemUptime + 0.075
+        private let deadline = ProcessInfo.processInfo.systemUptime + 0.12
 
         func mainFileList(startingAt focus: AXUIElement, in window: AXUIElement)
             -> (element: AXUIElement, role: String)? {
@@ -110,8 +117,10 @@ extension FinderFileView {
 
                 if list == nil {
                     if Self.listRoles.contains(role) {
+                        let identifier = string(node, kAXIdentifierAttribute)
                         list = (node, role)
-                        contentPaneVerified = role == kAXGridRole || role == "AXCollectionList"
+                        contentPaneVerified = role == kAXGridRole || role == "AXCollectionList" ||
+                            identifier == "ListView"
                     } else if !Self.fileViewDescendants.contains(role) {
                         return nil
                     }
@@ -147,14 +156,15 @@ extension FinderFileView {
             return panes
         }
 
-        func itemURL(_ node: AXUIElement, depth: Int) -> URL? {
+        func itemURL(_ node: AXUIElement, depth: Int) -> NSURL? {
             if let url = url(node, kAXURLAttribute) { return url }
             guard depth > 0, let children = elements(node, kAXChildrenAttribute) else { return nil }
 
-            var found: URL?
+            var found: NSURL?
             for child in children {
                 guard let role = string(child, kAXRoleAttribute) else { return nil }
-                guard role == kAXCellRole || role == kAXImageRole || role == kAXStaticTextRole else { continue }
+                guard role == kAXCellRole || role == kAXImageRole || role == kAXStaticTextRole ||
+                      role == kAXTextFieldRole else { continue }
                 guard let url = itemURL(child, depth: depth - 1) else { continue }
                 if let found, found != url { return nil }
                 found = url
@@ -166,10 +176,10 @@ extension FinderFileView {
             value(node, attribute) as? String
         }
 
-        func url(_ node: AXUIElement, _ attribute: String) -> URL? {
+        func url(_ node: AXUIElement, _ attribute: String) -> NSURL? {
             let raw = value(node, attribute)
-            if let url = raw as? URL { return url }
-            return (raw as? String).flatMap { URL(string: $0) }
+            if let url = raw as? NSURL { return url }
+            return (raw as? String).flatMap { NSURL(string: $0) }
         }
 
         func elements(_ node: AXUIElement, _ attribute: String) -> [AXUIElement]? {

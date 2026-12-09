@@ -322,18 +322,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func requestKeyboardPermission() {
-        _ = CGRequestListenEventAccess()
+        if !CGRequestListenEventAccess() {
+            openPrivacySettings("Privacy_ListenEvent")
+        }
         checkRequestedPermissions()
     }
 
     private func requestFinderPermission() {
-        if AXIsProcessTrusted() {
-            _ = CGRequestPostEventAccess()
-        } else {
+        if !AXIsProcessTrusted() {
             let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(options)
+            if !AXIsProcessTrustedWithOptions(options) {
+                openPrivacySettings("Privacy_Accessibility")
+            }
+        } else if !CGRequestPostEventAccess() {
+            openPrivacySettings("Privacy_Accessibility")
         }
         checkRequestedPermissions()
+    }
+
+    private func openPrivacySettings(_ pane: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func requestSetupPermissions() {

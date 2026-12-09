@@ -1,5 +1,10 @@
 # Kiểm thử NANO MacVietKey
 
+## Bản 0.3.6
+
+- 46 bài XCTest đạt. Ca mới xác minh URL tham chiếu tệp của Finder được phân giải sang đường dẫn.
+- Đã dùng trình kiểm thử có sẵn quyền trên máy để đưa hai sự kiện vào cùng bộ xử lý Command + X và Command + V của NANO. Finder thực sự di chuyển tệp thử sang thư mục tạm đích, banner báo “Đã cắt 1 mục”, và clipboard được khôi phục. Ca này kiểm tra bộ xử lý và Finder, chưa kiểm tra phím vật lý qua tiến trình NANO đã cài.
+
 ## Bản 0.3.2
 
 - Đã chụp và kiểm tra sáu mục Cài đặt trong cửa sổ AppKit thử nghiệm có tài nguyên đóng gói. Đã đổi Sáng/Tối bằng nút có icon ở chân thanh bên, đổi Telex sang VNI và đổi cách đặt dấu bằng điều khiển hai lựa chọn.

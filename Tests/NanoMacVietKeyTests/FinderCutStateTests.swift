@@ -3,6 +3,21 @@ import XCTest
 @testable import NanoMacVietKey
 
 final class FinderCutStateTests: XCTestCase {
+    func testFinderFileReferenceResolvesToTheSamePathAsClipboard() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Tệp thử.txt")
+        try Data().write(to: file)
+
+        let reference = try XCTUnwrap((file as NSURL).perform(NSSelectorFromString("fileReferenceURL"))?
+            .takeUnretainedValue() as? NSURL)
+        XCTAssertTrue(reference.isFileReferenceURL())
+        let resolved = try XCTUnwrap(FinderFileView.pathURL(for: reference))
+        XCTAssertEqual(resolved.resolvingSymlinksInPath(), file.resolvingSymlinksInPath())
+        XCTAssertEqual(FinderFileView.pathURL(for: resolved as NSURL), resolved)
+    }
+
     private let a = URL(fileURLWithPath: "/tmp/nano-test-a")
     private let b = URL(fileURLWithPath: "/tmp/nano-test-b")
 

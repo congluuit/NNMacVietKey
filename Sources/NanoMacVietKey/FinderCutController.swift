@@ -53,8 +53,12 @@ final class FinderCutController {
             cancelCut()
             let reader = FinderFileView.Reader()
             guard !IsSecureEventInputEnabled(),
-                  let view = FinderFileView.focused(using: reader, needsDirectory: false),
-                  let selection = view.selection(using: reader) else { return false }
+                  let view = FinderFileView.focused(using: reader) else { return false }
+            guard let selection = view.selection(using: reader) else {
+                announce("NANO chưa đọc được các mục đang chọn. Hãy chọn lại tệp rồi thử Command + X.",
+                         for: state.requestID, finderPID: view.pid)
+                return false
+            }
             if case .files(let files) = selection {
                 let id = state.begin(files)
                 sourcePID = view.pid
@@ -62,24 +66,15 @@ final class FinderCutController {
                     self?.copy(files, in: view, for: id)
                 }
             } else {
-                let id = state.requestID
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.enabled, self.state.requestID == id,
-                          FinderFileView.frontmostPID == view.pid else { return }
-                    self.feedback("Hãy chọn tệp hoặc thư mục trước.")
-                }
+                announce("Hãy chọn tệp hoặc thư mục trước.", for: state.requestID, finderPID: view.pid)
             }
         case "v":
             guard state.phase != .idle, !IsSecureEventInputEnabled(),
-                  let view = FinderFileView.focused(using: .init(), needsDirectory: state.phase == .ready),
+                  let view = FinderFileView.focused(using: .init()),
                   view.pid == sourcePID else { return false }
             let id = state.requestID
             if state.phase == .waiting {
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.enabled, self.state.requestID == id,
-                          FinderFileView.frontmostPID == view.pid else { return }
-                    self.feedback("Chưa sẵn sàng. Hãy nhấn lại Command + V.")
-                }
+                announce("Chưa sẵn sàng. Hãy nhấn lại Command + V.", for: id, finderPID: view.pid)
             } else if !pasteQueued {
                 pasteQueued = true
                 DispatchQueue.main.async { [weak self] in
@@ -100,14 +95,24 @@ final class FinderCutController {
         pasteQueued = false
     }
 
+    private func announce(_ message: String, for id: UInt64, finderPID: pid_t) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.enabled, self.state.requestID == id,
+                  FinderFileView.frontmostPID == finderPID, !IsSecureEventInputEnabled() else { return }
+            self.feedback(message)
+        }
+    }
+
     private func copy(_ files: FinderCutState.FileURLs, in view: FinderFileView, for id: UInt64) {
         guard state.requestID == id, state.phase == .waiting else { return }
         let reader = FinderFileView.Reader()
         guard !IsSecureEventInputEnabled(),
-              let current = FinderFileView.focused(using: reader, needsDirectory: false),
+              let current = FinderFileView.focused(using: reader),
               current.matches(view), current.selection(using: reader) == .files(files),
               let copy = Self.makeKeystroke(key: CGKeyCode(kVK_ANSI_C), flags: .maskCommand, character: "c") else {
             cancelCut()
+            announce("Không xác nhận được vùng chọn. Hãy nhấn Command + X lại.",
+                     for: state.requestID, finderPID: view.pid)
             return
         }
 
@@ -118,11 +123,10 @@ final class FinderCutController {
             return
         }
 
-        confirmCopy(files, baseline: baseline, for: id, until: .now() + .milliseconds(500))
+        confirmCopy(baseline: baseline, for: id, until: .now() + .seconds(1))
     }
 
-    private func confirmCopy(_ files: FinderCutState.FileURLs, baseline: Int, for id: UInt64,
-                             until deadline: DispatchTime) {
+    private func confirmCopy(baseline: Int, for id: UInt64, until deadline: DispatchTime) {
         guard state.requestID == id, state.phase == .waiting else { return }
         guard DispatchTime.now() < deadline, !IsSecureEventInputEnabled() else {
             let showFeedback = !IsSecureEventInputEnabled() && FinderFileView.frontmostPID == sourcePID
@@ -136,13 +140,13 @@ final class FinderCutController {
         if generation != baseline, let contents = Self.fileURLs(on: clipboard, generation: generation),
            state.confirm(contents, generation: generation, for: id) {
             if FinderFileView.frontmostPID == sourcePID {
-                feedback("Đã chọn \(files.count) mục để di chuyển. Nhấn Command + V ở thư mục đích.")
+                feedback("Đã cắt \(contents.count) mục. Nhấn Command + V trong thư mục đích để di chuyển.")
             }
             return
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(20)) { [weak self] in
-            self?.confirmCopy(files, baseline: baseline, for: id, until: deadline)
+            self?.confirmCopy(baseline: baseline, for: id, until: deadline)
         }
     }
 
@@ -154,7 +158,7 @@ final class FinderCutController {
             ? Self.fileURLs(on: clipboard, generation: generation) : nil
 
         guard !IsSecureEventInputEnabled(),
-              let current = FinderFileView.focused(using: .init(), needsDirectory: true),
+              let current = FinderFileView.focused(using: .init()),
               current.matches(view) else {
             pasteQueued = false
             return
@@ -177,8 +181,9 @@ final class FinderCutController {
         guard let items = clipboard.pasteboardItems, !items.isEmpty else { return nil }
         var urls: [URL] = []
         for item in items {
-            guard let string = item.string(forType: .fileURL), let url = URL(string: string) else { return nil }
-            urls.append(url)
+            guard let string = item.string(forType: .fileURL), let url = NSURL(string: string),
+                  let path = FinderFileView.pathURL(for: url) else { return nil }
+            urls.append(path)
         }
         guard clipboard.changeCount == generation else { return nil }
         return FinderCutState.FileURLs(urls)

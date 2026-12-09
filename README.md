@@ -61,9 +61,9 @@ Mở **Cài đặt → Gõ tắt**. Nhập chữ viết tắt và nội dung, r�
 ## Command + X trong Finder
 
 1. Chọn **Command + X trong Finder** trong popup **VI/EN**.
-2. Nếu popup hiện **Thiết lập quyền cho Finder…**, cấp **Giám sát bàn phím** và **Trợ năng** cho bản NANO trong `~/Library/Input Methods`. Nếu Karabiner đang remap cùng hai phím tắt, hãy tắt riêng rule đó.
+2. Nếu popup hiện **Thiết lập quyền cho Finder…**, dùng các nút ở đó để mở **Giám sát bàn phím** và **Trợ năng**. **Hiện bộ gõ trong Finder** chỉ đúng bản NANO trong `~/Library/Input Methods` cần cấp quyền. Sau khi cấp quyền, thoát rồi mở lại NANO. Nếu Karabiner đang remap cùng hai phím tắt, hãy tắt riêng rule đó.
 3. Chọn tệp hoặc thư mục trong Finder rồi nhấn **Command + X**.
-4. Khi NANO báo số mục sẵn sàng, mở thư mục đích và nhấn **Command + V**. Finder xử lý việc di chuyển và các hộp thoại trùng tên.
+4. Khi banner **Đã cắt … mục** xuất hiện, mở thư mục đích và nhấn **Command + V**. Finder xử lý việc di chuyển và các hộp thoại trùng tên.
 
 **Esc** hủy lượt cắt. Trong ô đổi tên hoặc tìm kiếm, phím tắt vẫn hoạt động như khi sửa văn bản.
 

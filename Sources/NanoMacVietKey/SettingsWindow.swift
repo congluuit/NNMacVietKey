@@ -56,6 +56,7 @@ final class SettingsWindow: NSWindowController {
     private let keyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
     private let finderKeyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
     private let finderPermission = NSButton(title: "Cấp quyền trợ năng", target: nil, action: nil)
+    private let revealInputMethod = NSButton(title: "Hiện bộ gõ trong Finder", target: nil, action: nil)
     private lazy var finderCut = SettingsToggleRow("Command + X trong Finder", target: self, action: #selector(changeFinderCut))
     private let sample = TypingSample()
     private let didChangeSettings: () -> Void
@@ -129,10 +130,11 @@ final class SettingsWindow: NSWindowController {
         keyboardPermission.isHidden = !active || keyboardAuthorized || !settings.keyboardShortcutEnabled
         finderKeyboardPermission.isHidden = !finderEnabled || keyboardAuthorized
         finderPermission.isHidden = !finderEnabled || finderAuthorized
+        revealInputMethod.isHidden = !finderEnabled || (finderAuthorized && keyboardAuthorized)
         if finderEnabled {
             finderStatus.stringValue = finderAvailable
                 ? "Phím tắt đang hoạt động trong cửa sổ Finder."
-                : "Finder cần quyền trợ năng và giám sát bàn phím để dùng phím tắt. Nếu đã cấp quyền, hãy mở lại NANO."
+                : "Finder cần quyền Trợ năng và Giám sát bàn phím cho bản NANO trong Input Methods. Sau khi cấp quyền, thoát rồi mở lại NANO."
         } else {
             finderStatus.stringValue = "Phím tắt đang tắt."
         }
@@ -344,7 +346,9 @@ final class SettingsWindow: NSWindowController {
         let howTo = NSTextField(wrappingLabelWithString:
             "Chọn tệp, nhấn Command + X, rồi mở thư mục đích và nhấn Command + V."
         )
-        let body = layout([finderCut, howTo, finderStatus, finderKeyboardPermission, finderPermission],
+        revealInputMethod.target = self
+        revealInputMethod.action = #selector(revealInstalledInputMethod)
+        let body = layout([finderCut, howTo, finderStatus, finderKeyboardPermission, finderPermission, revealInputMethod],
                           expand: [finderCut, howTo, finderStatus])
         body.setCustomSpacing(20, after: howTo)
         return page(containing: body)
@@ -541,6 +545,12 @@ final class SettingsWindow: NSWindowController {
 
     @objc private func askForFinderPermission() {
         requestFinderPermission()
+    }
+
+    @objc private func revealInstalledInputMethod() {
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Input Methods/NANO MacVietKey.app")
+        NSWorkspace.shared.activateFileViewerSelecting([url])
     }
 }
 
