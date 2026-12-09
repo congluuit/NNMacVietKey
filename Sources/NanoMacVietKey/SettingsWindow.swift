@@ -9,16 +9,33 @@ final class SettingsWindow: NSWindowController {
     private let toneStyle = NSPopUpButton(frame: .zero, pullsDown: false)
     private let sourceStatus = NSTextField(wrappingLabelWithString: "")
     private let activateSource = NSButton(title: "Chọn NANO làm nguồn nhập", target: nil, action: nil)
-    private let restore = NSButton(checkboxWithTitle: "Tự khôi phục từ tiếng Anh", target: nil, action: nil)
-    private let quickTelex = NSButton(checkboxWithTitle: "Telex nhanh", target: nil, action: nil)
-    private let shortcut = NSButton(checkboxWithTitle: "Dùng Ctrl + Shift để chuyển Việt/Anh", target: nil, action: nil)
-    private let remembersLanguage = NSButton(checkboxWithTitle: "Nhớ Việt/Anh theo từng ứng dụng", target: nil, action: nil)
+    private lazy var vietnameseMode = SettingsToggleRow("Bộ gõ tiếng Việt", target: self, action: #selector(changeVietnameseMode))
+    private lazy var restore = SettingsToggleRow("Tự khôi phục tiếng Anh", detail: "Giữ các từ như text, expect và user.",
+                                                target: self, action: #selector(changeRestore))
+    private lazy var quickTelex = SettingsToggleRow("Telex nhanh", detail: "Gõ cc, gg, kk hoặc nn để viết ch, gi, kh hoặc ng.",
+                                                   target: self, action: #selector(changeQuickTelex))
+    private lazy var shortcut = SettingsToggleRow("Phím tắt Ctrl + Shift", detail: "Nhấn rồi nhả để chuyển Việt/Anh.",
+                                                  target: self, action: #selector(changeShortcut))
+    private lazy var remembersLanguage = SettingsToggleRow("Nhớ Việt/Anh theo từng ứng dụng", target: self,
+                                                           action: #selector(changeRememberedModes))
+    private lazy var capitalizes = SettingsToggleRow("Viết hoa đầu câu", detail: "Sau dấu chấm, chấm hỏi, chấm than hoặc Enter.",
+                                                    target: self, action: #selector(changeCapitalization))
+    private lazy var followsSource = SettingsToggleRow("Tự động theo nguồn nhập", detail: "Dùng với bàn phím tiếng Anh. Tạm dừng khi chuyển sang bộ gõ khác.",
+                                                      target: self, action: #selector(changeSourceFollowing))
+    private lazy var compatibility = SettingsToggleRow("Tương thích ô tìm kiếm và autocomplete", detail: "Áp dụng theo ứng dụng và vùng chữ đã xác nhận.",
+                                                       target: self, action: #selector(changeCompatibility))
+    private let routeStatus = NSTextField(wrappingLabelWithString: "")
+    private let routeKeyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
+    private let routeAccessibilityPermission = NSButton(title: "Cấp quyền trợ năng", target: nil, action: nil)
+    private let theme = NSSegmentedControl(labels: ["Hệ thống", "Sáng", "Tối"], trackingMode: .selectOne,
+                                           target: nil, action: nil)
     private let applicationModes = NSPopUpButton()
     private let applicationMode = NSPopUpButton()
     private let applicationDefault = NSPopUpButton()
     private let forgetApplication = NSButton(title: "Dùng chế độ mặc định", target: nil, action: nil)
     private let appModeHint = NSTextField(wrappingLabelWithString: "")
-    private let autoUpdate = NSButton(checkboxWithTitle: "Tự động tải và cài bản ổn định", target: nil, action: nil)
+    private lazy var autoUpdate = SettingsToggleRow("Tự động tải và cài bản ổn định", target: self,
+                                                   action: #selector(changeAutoUpdate))
     private let updateStatus = NSTextField(wrappingLabelWithString: "")
     private let updateButton = NSButton(title: "Kiểm tra cập nhật", target: nil, action: nil)
     private let sampleHint = NSTextField(labelWithString: "")
@@ -27,10 +44,7 @@ final class SettingsWindow: NSWindowController {
     private let keyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
     private let finderKeyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
     private let finderPermission = NSButton(title: "Cấp quyền trợ năng", target: nil, action: nil)
-    private let finderCut = NSButton(
-        checkboxWithTitle: "Dùng Command + X để di chuyển tệp trong Finder",
-        target: nil, action: nil
-    )
+    private lazy var finderCut = SettingsToggleRow("Command + X trong Finder", target: self, action: #selector(changeFinderCut))
     private let sample = TypingSample()
     private let didChangeSettings: () -> Void
     private let didChangeFinder: () -> Void
@@ -39,11 +53,12 @@ final class SettingsWindow: NSWindowController {
     private let selectInputSource: () -> Void
     private let replacements: ReplacementSettingsView
     private let updater: ReleaseUpdater?
+    private let toggleLanguage: (() -> Void)?
 
     init(settings: AppSettings, didChangeSettings: @escaping () -> Void,
          didChangeFinder: @escaping () -> Void, requestKeyboardPermission: @escaping () -> Void,
          requestFinderPermission: @escaping () -> Void, selectInputSource: @escaping () -> Void,
-         updater: ReleaseUpdater? = nil) {
+         updater: ReleaseUpdater? = nil, toggleLanguage: (() -> Void)? = nil) {
         self.settings = settings
         self.didChangeSettings = didChangeSettings
         self.didChangeFinder = didChangeFinder
@@ -51,19 +66,20 @@ final class SettingsWindow: NSWindowController {
         self.requestFinderPermission = requestFinderPermission
         self.selectInputSource = selectInputSource
         self.updater = updater
+        self.toggleLanguage = toggleLanguage
         replacements = ReplacementSettingsView(settings: settings, didChangeSettings: didChangeSettings, frame: .zero)
 
-        let frame = NSRect(x: 0, y: 0, width: 800, height: 560)
+        let frame = NSRect(x: 0, y: 0, width: 820, height: 650)
         let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "Cài đặt NANO MacVietKey"
-        window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.center()
         super.init(window: window)
+        applyAppearance()
         window.contentViewController = makeTabs()
         window.initialFirstResponder = method
         window.setContentSize(frame.size)
-        window.setFrameAutosaveName("NanoSettingsWindow03")
+        window.setFrameAutosaveName("NanoSettingsWindowCyber")
         updater?.didChange = { [weak self] status in self?.displayUpdate(status) }
     }
 
@@ -73,24 +89,32 @@ final class SettingsWindow: NSWindowController {
 
     func updatePermissions(nanoSelected: Bool, keyboardAuthorized: Bool, keyboardAvailable: Bool,
                            finderAuthorized: Bool, finderAvailable: Bool, finderEnabled: Bool,
-                           vietnamese: Bool? = nil) {
-        activateSource.isHidden = nanoSelected
-        sourceStatus.stringValue = nanoSelected
-            ? "Nguồn nhập NANO đang dùng. Chế độ \((vietnamese ?? settings.isVietnamese) ? "tiếng Việt" : "tiếng Anh")."
+                           vietnamese: Bool? = nil, followsEnglish: Bool = false) {
+        let active = nanoSelected || followsEnglish
+        let enabled = vietnamese ?? settings.isVietnamese
+        vietnameseMode.control.state = enabled ? .on : .off
+        activateSource.isHidden = active
+        sourceStatus.stringValue = active
+            ? (nanoSelected ? "Nguồn nhập NANO đang hoạt động." : "NANO đang chạy cùng bàn phím tiếng Anh.")
             : "Chưa chọn nguồn nhập NANO. Ô gõ thử vẫn dùng được bên dưới."
+        routeStatus.stringValue = followsEnglish
+            ? "Đang theo bàn phím tiếng Anh trong các ô nhập hỗ trợ Trợ năng."
+            : (nanoSelected ? "Đang gõ qua nguồn nhập NANO." : "NANO đang tạm dừng theo nguồn nhập hiện tại.")
+        routeKeyboardPermission.isHidden = !settings.followsInputSource || keyboardAuthorized
+        routeAccessibilityPermission.isHidden = !settings.followsInputSource || finderAuthorized
         if !settings.keyboardShortcutEnabled {
             shortcutStatus.stringValue = ""
-        } else if !nanoSelected {
+        } else if !active {
             shortcutStatus.stringValue = ""
         } else if keyboardAvailable {
-            shortcutStatus.stringValue = "Nhấn rồi nhả Ctrl và Shift để chuyển giữa tiếng Việt và tiếng Anh."
+            shortcutStatus.stringValue = ""
         } else if keyboardAuthorized {
             shortcutStatus.stringValue = "Nếu vừa cấp quyền giám sát bàn phím, hãy mở lại NANO. Bạn vẫn có thể đổi VI/EN từ thanh menu."
         } else {
             shortcutStatus.stringValue = "Cấp quyền giám sát bàn phím để dùng Ctrl + Shift. Bạn vẫn có thể đổi VI/EN từ thanh menu."
         }
-        shortcutStatus.isHidden = !nanoSelected || !settings.keyboardShortcutEnabled
-        keyboardPermission.isHidden = !nanoSelected || keyboardAuthorized || !settings.keyboardShortcutEnabled
+        shortcutStatus.isHidden = !active || !settings.keyboardShortcutEnabled || keyboardAvailable
+        keyboardPermission.isHidden = !active || keyboardAuthorized || !settings.keyboardShortcutEnabled
         finderKeyboardPermission.isHidden = !finderEnabled || keyboardAuthorized
         finderPermission.isHidden = !finderEnabled || finderAuthorized
         if finderEnabled {
@@ -109,12 +133,15 @@ final class SettingsWindow: NSWindowController {
     func reloadControls() {
         method.selectItem(at: settings.method == .telex ? 0 : 1)
         toneStyle.selectItem(at: settings.toneStyle == .modern ? 0 : 1)
-        restore.state = settings.restoresForeignWords ? .on : .off
-        quickTelex.state = settings.quickTelex ? .on : .off
-        quickTelex.isEnabled = settings.method == .telex
-        shortcut.state = settings.keyboardShortcutEnabled ? .on : .off
-        remembersLanguage.state = settings.remembersLanguage ? .on : .off
-        finderCut.state = settings.finderCutEnabled ? .on : .off
+        restore.control.state = settings.restoresForeignWords ? .on : .off
+        quickTelex.control.state = settings.quickTelex ? .on : .off
+        quickTelex.control.isEnabled = settings.method == .telex
+        shortcut.control.state = settings.keyboardShortcutEnabled ? .on : .off
+        remembersLanguage.control.state = settings.remembersLanguage ? .on : .off
+        finderCut.control.state = settings.finderCutEnabled ? .on : .off
+        capitalizes.control.state = settings.capitalizesSentences ? .on : .off
+        followsSource.control.state = settings.followsInputSource ? .on : .off
+        compatibility.control.state = settings.compatibilityEnabled ? .on : .off
         sampleHint.stringValue = settings.method == .telex
             ? "Gõ tieengs Vieetj để thử “tiếng Việt”." : "Gõ tie6ng1 Vie6t5 để thử “tiếng Việt”."
         replacements.reloadToggle()
@@ -122,7 +149,7 @@ final class SettingsWindow: NSWindowController {
     }
 
     func setFinderChangeInProgress(_ inProgress: Bool) {
-        finderCut.isEnabled = !inProgress
+        finderCut.control.isEnabled = !inProgress
     }
 
     func show() {
@@ -137,7 +164,9 @@ final class SettingsWindow: NSWindowController {
 
     private func makeTabs() -> SettingsNavigation {
         let pages = [("Gõ tiếng Việt", typingPage()), ("Gõ tắt", replacements as NSView),
-                     ("Finder", finderPage()), ("Theo ứng dụng", applicationsPage()), ("Cập nhật", updatePage())]
+                     ("Finder", finderPage()), ("Theo ứng dụng", applicationsPage()), ("Cập nhật", updatePage()),
+                     ("Tương thích", compatibilityPage()), ("Giao diện", appearancePage())]
+        vietnameseMode.control.state = settings.isVietnamese ? .on : .off
         reloadControls()
         return SettingsNavigation(pages: pages)
     }
@@ -145,12 +174,6 @@ final class SettingsWindow: NSWindowController {
     private func typingPage() -> NSView {
         activateSource.target = self
         activateSource.action = #selector(activateNano)
-        restore.target = self
-        restore.action = #selector(changeRestore)
-        quickTelex.target = self
-        quickTelex.action = #selector(changeQuickTelex)
-        shortcut.target = self
-        shortcut.action = #selector(changeShortcut)
         method.addItems(withTitles: ["Telex", "VNI"])
         method.selectItem(at: settings.method == .telex ? 0 : 1)
         method.setAccessibilityLabel("Kiểu gõ")
@@ -192,28 +215,25 @@ final class SettingsWindow: NSWindowController {
         sample.textContainer?.widthTracksTextView = true
         sample.textContainerInset = NSSize(width: 8, height: 6)
         sample.font = .monospacedSystemFont(ofSize: 14, weight: .regular)
-        sample.backgroundColor = NSColor(srgbRed: 0.035, green: 0.055, blue: 0.09, alpha: 1)
-        sample.textColor = NSColor(srgbRed: 0.76, green: 1, blue: 0.92, alpha: 1)
-        sample.insertionPointColor = sample.textColor ?? .labelColor
+        sample.backgroundColor = SettingsStyle.console
+        sample.textColor = SettingsStyle.accent
+        sample.insertionPointColor = SettingsStyle.accent
         sample.setAccessibilityLabel("Gõ thử")
         area.documentView = sample
 
         let sampleTitle = label("Gõ thử")
         let escapeHelp = NSTextField(labelWithString: "Nhấn Esc trong lúc gõ để trả từ về chuỗi phím ban đầu.")
-        let quickHint = detail("Gõ cc, gg, kk, nn, pp, qq hoặc tt ở đầu từ để viết ch, gi, kh, ng, ph, qu hoặc th.")
         let body = layout(
-            [sourceStatus, activateSource, options, restore, quickTelex, quickHint, shortcut, shortcutStatus, keyboardPermission,
+            [sourceStatus, activateSource, options, vietnameseMode, restore, quickTelex, capitalizes, shortcut,
+             shortcutStatus, keyboardPermission,
              sampleTitle, sampleHint, area, escapeHelp],
-            expand: [sourceStatus, quickHint, shortcutStatus, area]
+            expand: [sourceStatus, vietnameseMode, restore, quickTelex, capitalizes, shortcut, shortcutStatus, area]
         )
-        body.setCustomSpacing(14, after: quickHint)
         body.setCustomSpacing(4, after: sampleTitle)
         return page(containing: body)
     }
 
     private func applicationsPage() -> NSView {
-        remembersLanguage.target = self
-        remembersLanguage.action = #selector(changeRememberedModes)
         applicationModes.target = self
         applicationModes.action = #selector(selectApplicationMode)
         applicationModes.setAccessibilityLabel("Ứng dụng đã lưu")
@@ -232,23 +252,21 @@ final class SettingsWindow: NSWindowController {
         let addApplication = NSButton(title: "Chọn ứng dụng…", target: self, action: #selector(addApplicationMode))
         let hint = detail("Đổi VI/EN khi một ứng dụng đang mở. NANO sẽ dùng lại lựa chọn đó khi bạn quay lại ứng dụng.")
         let body = layout([remembersLanguage, hint, defaultRow, label("Ứng dụng đã lưu"), choices, addApplication, appModeHint],
-                          expand: [hint, appModeHint])
+                          expand: [remembersLanguage, hint, appModeHint])
         body.setCustomSpacing(18, after: hint)
         return page(containing: body)
     }
 
     private func updatePage() -> NSView {
-        autoUpdate.target = self
-        autoUpdate.action = #selector(changeAutoUpdate)
-        autoUpdate.state = settings.automaticallyUpdates ? .on : .off
-        autoUpdate.isEnabled = updater != nil
+        autoUpdate.control.state = settings.automaticallyUpdates ? .on : .off
+        autoUpdate.control.isEnabled = updater != nil
         updateButton.target = self
         updateButton.action = #selector(checkForUpdates)
         let releases = NSButton(title: "Mở GitHub Releases", target: self, action: #selector(openReleases))
         let hint = detail("NANO kiểm tra chữ ký gói tải về và chờ bạn ngừng gõ trước khi tự khởi động lại.")
         let buttons = NSStackView(views: [updateButton, releases])
         let body = layout([label("NANO MacVietKey \(ReleaseUpdater.version)"), autoUpdate, hint, updateStatus, buttons],
-                          expand: [hint, updateStatus])
+                          expand: [autoUpdate, hint, updateStatus])
         body.setCustomSpacing(16, after: hint)
         displayUpdate(updater?.status ?? .failed("Mở Cài đặt từ thanh menu NANO để kiểm tra cập nhật."))
         return page(containing: body)
@@ -258,6 +276,26 @@ final class SettingsWindow: NSWindowController {
         let field = NSTextField(wrappingLabelWithString: string)
         field.textColor = .secondaryLabelColor
         return field
+    }
+
+    private func compatibilityPage() -> NSView {
+        routeKeyboardPermission.target = self
+        routeKeyboardPermission.action = #selector(askForKeyboardPermission)
+        routeAccessibilityPermission.target = self
+        routeAccessibilityPermission.action = #selector(askForFinderPermission)
+        let coverage = detail("Chrome, Arc, Spotlight và JetBrains dùng cách chèn phù hợp khi ô nhập trả về vùng chữ. Claude Code dùng đường gõ của ứng dụng terminal đang chạy.")
+        let body = layout([followsSource, routeStatus, routeKeyboardPermission, routeAccessibilityPermission,
+                           compatibility, coverage],
+                          expand: [followsSource, routeStatus, compatibility, coverage])
+        return page(containing: body)
+    }
+
+    private func appearancePage() -> NSView {
+        theme.target = self
+        theme.action = #selector(changeAppearance)
+        theme.setAccessibilityLabel("Giao diện")
+        theme.selectedSegment = ["system", "light", "dark"].firstIndex(of: settings.appearance) ?? 0
+        return page(containing: layout([label("Chế độ màu"), theme], expand: []))
     }
 
     private func reloadApplications() {
@@ -301,9 +339,6 @@ final class SettingsWindow: NSWindowController {
     }
 
     private func finderPage() -> NSView {
-        finderCut.state = settings.finderCutEnabled ? .on : .off
-        finderCut.target = self
-        finderCut.action = #selector(changeFinderCut)
         finderPermission.target = self
         finderPermission.action = #selector(askForFinderPermission)
         finderKeyboardPermission.target = self
@@ -313,7 +348,7 @@ final class SettingsWindow: NSWindowController {
             "Chọn tệp, nhấn Command + X, rồi mở thư mục đích và nhấn Command + V."
         )
         let body = layout([finderCut, howTo, finderStatus, finderKeyboardPermission, finderPermission],
-                          expand: [howTo, finderStatus])
+                          expand: [finderCut, howTo, finderStatus])
         body.setCustomSpacing(20, after: howTo)
         return page(containing: body)
     }
@@ -360,7 +395,7 @@ final class SettingsWindow: NSWindowController {
     }
 
     @objc private func changeFinderCut() {
-        settings.finderCutEnabled = finderCut.state == .on
+        settings.finderCutEnabled = finderCut.control.state == .on
         didChangeFinder()
     }
 
@@ -370,22 +405,22 @@ final class SettingsWindow: NSWindowController {
 
     @objc private func changeRestore() {
         didChangeSettings()
-        settings.restoresForeignWords = restore.state == .on
+        settings.restoresForeignWords = restore.control.state == .on
     }
 
     @objc private func changeQuickTelex() {
         didChangeSettings()
-        settings.quickTelex = quickTelex.state == .on
+        settings.quickTelex = quickTelex.control.state == .on
     }
 
     @objc private func changeShortcut() {
-        settings.keyboardShortcutEnabled = shortcut.state == .on
+        settings.keyboardShortcutEnabled = shortcut.control.state == .on
         didChangeSettings()
     }
 
     @objc private func changeRememberedModes() {
         didChangeSettings()
-        settings.remembersLanguage = remembersLanguage.state == .on
+        settings.remembersLanguage = remembersLanguage.control.state == .on
         reloadApplications()
         didChangeSettings()
     }
@@ -443,8 +478,47 @@ final class SettingsWindow: NSWindowController {
     }
 
     @objc private func changeAutoUpdate() {
-        settings.automaticallyUpdates = autoUpdate.state == .on
+        settings.automaticallyUpdates = autoUpdate.control.state == .on
         if settings.automaticallyUpdates { updater?.check() }
+    }
+
+    @objc private func changeVietnameseMode() {
+        if let toggleLanguage {
+            toggleLanguage()
+        } else {
+            didChangeSettings()
+            settings.isVietnamese = vietnameseMode.control.state == .on
+        }
+    }
+
+    @objc private func changeCapitalization() {
+        didChangeSettings()
+        settings.capitalizesSentences = capitalizes.control.state == .on
+    }
+
+    @objc private func changeCompatibility() {
+        didChangeSettings()
+        settings.compatibilityEnabled = compatibility.control.state == .on
+    }
+
+    @objc private func changeSourceFollowing() {
+        settings.followsInputSource = followsSource.control.state == .on
+        didChangeSettings()
+    }
+
+    @objc private func changeAppearance() {
+        let modes = ["system", "light", "dark"]
+        guard modes.indices.contains(theme.selectedSegment) else { return }
+        settings.appearance = modes[theme.selectedSegment]
+        applyAppearance()
+    }
+
+    private func applyAppearance() {
+        switch settings.appearance {
+        case "light": window?.appearance = NSAppearance(named: .aqua)
+        case "dark": window?.appearance = NSAppearance(named: .darkAqua)
+        default: window?.appearance = nil
+        }
     }
 
     @objc private func checkForUpdates() {

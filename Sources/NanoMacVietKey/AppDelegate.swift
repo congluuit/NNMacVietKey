@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         refreshPermissions()
+        updateMenu()
         updateStatusMenu(menu, includeQuit: true)
     }
 
@@ -105,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateStatusMenu(_ menu: NSMenu, includeQuit: Bool) {
         menu.removeAllItems()
-        let sourceSelected = InputSource.isSelected
+        let sourceSelected = InputSource.isSelected || keyboard.isFollowingEnglishLayout
         menu.addItem(withTitle: "NANO MacVietKey", action: nil, keyEquivalent: "")
         if !sourceSelected {
             addItem("Chọn NANO làm nguồn nhập…", to: menu, action: #selector(selectInputSource))
@@ -160,8 +161,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateMenu() {
         let vietnamese = currentLanguage
-        let selected = InputSource.isSelected
-        let language = selected ? (vietnamese ? "tiếng Việt" : "tiếng Anh") : "chưa chọn nguồn nhập NANO"
+        let selected = InputSource.isSelected || keyboard.isFollowingEnglishLayout
+        let language = selected ? (vietnamese ? "tiếng Việt" : "tiếng Anh") : "tạm dừng theo nguồn nhập"
         statusItem.button?.title = selected ? (vietnamese ? "VI" : "EN") : "NANO"
         statusItem.button?.font = .monospacedSystemFont(ofSize: 12, weight: .semibold)
         statusItem.button?.toolTip = "NANO MacVietKey, \(language)"
@@ -170,8 +171,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func refreshPermissions() {
         guard !isSleeping else { return }
-        let nanoSelected = InputSource.isSelected
-        keyboard.refresh(shortcutEnabled: nanoSelected && settings.keyboardShortcutEnabled)
+        let route = InputSource.currentRoute
+        let nanoSelected = route == .nano
+        let followsEnglish = settings.followsInputSource && route == .englishLayout
+        keyboard.refresh(shortcutEnabled: (nanoSelected || followsEnglish) && settings.keyboardShortcutEnabled,
+                         followsEnglishLayout: followsEnglish)
         settingsWindow?.updatePermissions(
             nanoSelected: nanoSelected,
             keyboardAuthorized: keyboard.canObserveKeyboard,
@@ -179,7 +183,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             finderAuthorized: keyboard.canControlFinder,
             finderAvailable: keyboard.isInterceptingForFinder,
             finderEnabled: settings.finderCutEnabled,
-            vietnamese: currentLanguage
+            vietnamese: currentLanguage,
+            followsEnglish: keyboard.isFollowingEnglishLayout
         )
     }
 
@@ -190,6 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLanguage() {
         finishComposition()
+        keyboard.resetEnglishComposition()
         languageRevision &+= 1
         settings.setLanguage(!currentLanguage, for: lastExternalApplication)
         updateMenu()
@@ -236,10 +242,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func toggleLanguageFromShortcut() {
-        guard InputSource.isSelected else { return }
+        guard InputSource.isSelected || keyboard.isFollowingEnglishLayout else { return }
         languageRevision &+= 1
         let revision = languageRevision
         rememberForegroundApplication()
+        keyboard.resetEnglishComposition()
         settings.setLanguage(!currentLanguage, for: lastExternalApplication)
         DispatchQueue.main.async { [weak self] in
             guard let self, self.languageRevision == revision else { return }
@@ -261,7 +268,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 requestKeyboardPermission: { [weak self] in self?.requestKeyboardPermission() },
                 requestFinderPermission: { [weak self] in self?.requestFinderPermission() },
                 selectInputSource: { [weak self] in self?.selectInputSource() },
-                updater: updater
+                updater: updater,
+                toggleLanguage: { [weak self] in self?.toggleLanguage() }
             )
         }
         settingsWindow?.reloadControls()
@@ -290,8 +298,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func typingSettingsDidChange() {
         finishComposition()
-        updateMenu()
+        keyboard.resetEnglishComposition()
         refreshPermissions()
+        updateMenu()
     }
 
     private func rememberForegroundApplication() {
@@ -302,8 +311,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func foregroundChanged(_ notification: Notification) {
         rememberForegroundApplication()
-        updateMenu()
+        keyboard.resetEnglishComposition()
         refreshPermissions()
+        updateMenu()
     }
 
     private func updateFinder() {
@@ -345,6 +355,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func inputSourceDidChange(_ notification: Notification) {
+        keyboard.resetEnglishComposition()
         refreshPermissions()
         updateMenu()
     }

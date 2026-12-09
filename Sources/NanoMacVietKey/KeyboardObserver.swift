@@ -13,6 +13,10 @@ final class KeyboardObserver {
     private var allowsFinderInterception = false
     private var shortcutEnabled = false
     private var secureInput = false
+    private var allowsEnglishInterception = false
+    private let englishComposition = DirectComposition()
+    private var englishField: AXUIElement?
+    private var capturedEnglishKeys: Set<Int64> = []
 
     init(finder: FinderCutController, didToggle: @escaping () -> Void,
          didEnterSecureInput: @escaping () -> Void) {
@@ -25,19 +29,23 @@ final class KeyboardObserver {
     var canControlFinder: Bool { AXIsProcessTrusted() && CGPreflightPostEventAccess() }
     var isObservingKeyboard: Bool { tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false }
     var isInterceptingForFinder: Bool { allowsFinderInterception && isObservingKeyboard }
+    var isFollowingEnglishLayout: Bool { allowsEnglishInterception && isObservingKeyboard && !secureInput }
 
-    func refresh(shortcutEnabled: Bool) {
+    func refresh(shortcutEnabled: Bool, followsEnglishLayout: Bool) {
         checkSecureInput()
         if self.shortcutEnabled != shortcutEnabled {
             resetGesture()
             self.shortcutEnabled = shortcutEnabled
         }
         let shouldInterceptFinder = finder.enabled && canControlFinder
-        guard (shortcutEnabled || shouldInterceptFinder), canObserveKeyboard else {
+        let shouldFollowEnglish = followsEnglishLayout && AXIsProcessTrusted()
+        let needsInterception = shouldInterceptFinder || shouldFollowEnglish
+        guard (shortcutEnabled || needsInterception), canObserveKeyboard else {
             stop()
             return
         }
-        if tap != nil, shouldInterceptFinder == allowsFinderInterception {
+        if tap != nil, shouldInterceptFinder == allowsFinderInterception,
+           shouldFollowEnglish == allowsEnglishInterception {
             if let tap, !secureInput && !isObservingKeyboard {
                 resetGesture()
                 CGEvent.tapEnable(tap: tap, enable: true)
@@ -58,14 +66,16 @@ final class KeyboardObserver {
             return observer.receive(event, type: type) ? nil : Unmanaged.passUnretained(event)
         }
         allowsFinderInterception = shouldInterceptFinder
+        allowsEnglishInterception = shouldFollowEnglish
         tap = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .tailAppendEventTap,
-            options: shouldInterceptFinder ? .defaultTap : .listenOnly,
+            options: needsInterception ? .defaultTap : .listenOnly,
             eventsOfInterest: mask, callback: callback,
             userInfo: Unmanaged.passUnretained(self).toOpaque()
         )
-        if tap == nil, shouldInterceptFinder {
+        if tap == nil, needsInterception {
             allowsFinderInterception = false
+            allowsEnglishInterception = false
             tap = CGEvent.tapCreate(
                 tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
                 eventsOfInterest: mask, callback: callback,
@@ -91,6 +101,9 @@ final class KeyboardObserver {
         source = nil
         tap = nil
         allowsFinderInterception = false
+        allowsEnglishInterception = false
+        resetEnglishComposition()
+        capturedEnglishKeys.removeAll()
         finder.reset()
         gesture.reset()
     }
@@ -111,6 +124,8 @@ final class KeyboardObserver {
         }
         if current && !secureInput {
             finder.reset()
+            resetEnglishComposition()
+            capturedEnglishKeys.removeAll()
             didEnterSecureInput()
         }
         secureInput = current
@@ -121,6 +136,8 @@ final class KeyboardObserver {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             resetGesture()
             finder.reset()
+            resetEnglishComposition()
+            capturedEnglishKeys.removeAll()
             if let tap {
                 CGEvent.tapEnable(tap: tap, enable: true)
             }
@@ -140,7 +157,39 @@ final class KeyboardObserver {
         } else if shortcutEnabled {
             gesture.interrupt()
         }
-        return allowsFinderInterception && finder.handle(event: event, type: type)
+        if allowsFinderInterception && finder.handle(event: event, type: type) {
+            resetEnglishComposition()
+            return true
+        }
+        return allowsEnglishInterception && handleEnglishLayout(event, type: type)
+    }
+
+    func resetEnglishComposition() {
+        englishComposition.reset()
+        englishField = nil
+    }
+
+    private func handleEnglishLayout(_ event: CGEvent, type: CGEventType) -> Bool {
+        let key = event.getIntegerValueField(.keyboardEventKeycode)
+        if type == .keyUp { return capturedEnglishKeys.remove(key) != nil }
+        if type == .flagsChanged { return false }
+        guard type == .keyDown, InputSource.currentRoute == .englishLayout,
+              let keyEvent = NSEvent(cgEvent: event), keyEvent.isPlainKey,
+              let field = AccessibleTextClient.focused(), field.isEditable else {
+            resetEnglishComposition()
+            return false
+        }
+        if englishField.map({ CFEqual($0, field.element) }) != true {
+            resetEnglishComposition()
+            englishField = field.element
+        }
+        let settings = AppSettings.shared
+        let handled = englishComposition.handle(
+            keyEvent, client: field, settings: settings.typing(for: field.bundleID),
+            allowsSuggestion: settings.compatibilityEnabled && field.supportsAutocomplete
+        )
+        if handled { capturedEnglishKeys.insert(key) }
+        return handled
     }
 
     private func modifiers(from flags: CGEventFlags) -> CtrlShiftGesture.Modifiers {

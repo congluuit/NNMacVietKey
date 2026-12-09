@@ -1,5 +1,11 @@
 # Kiểm thử NANO MacVietKey
 
+## Bản 0.3.1
+
+- 45 bài XCTest đạt. Các ca mới xác minh chỉ thay vùng từ và gợi ý đã chọn, giữ nguyên văn bản khi con trỏ đổi chỗ, nhận diện nhóm ứng dụng tương thích, khôi phục từ tiếng Anh và viết hoa đầu câu.
+- Đã mở đủ bảy trang Cài đặt trong cửa sổ thử AppKit, đổi Sáng và Tối, thử các công tắc, gõ một đoạn Telex và lưu một mục gõ tắt.
+- Đã kiểm tra macOS khai báo ABC là bố cục tiếng Anh và Simple Telex là bộ gõ riêng. Cây Trợ năng của Chrome trên máy trả về ô địa chỉ dưới dạng AXTextField, kèm nhãn “Address and search bar”. Việc thay chữ đã được kiểm tra bằng trình nhập mô phỏng. Chưa xác nhận từng ô địa chỉ Chrome, tìm kiếm Spotlight, lịch sử Arc, Claude Code và JetBrains bằng bàn phím thật trên máy này.
+
 ## Bản 0.3.0
 
 - Kiểm thử tự động bao gồm Telex nhanh, khôi phục phím gốc, xác minh chữ ký Ed25519 và từ chối nội dung tải về sai mã băm.

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 final class ReplacementSettingsView: NSView {
     private let settings: AppSettings
     private let didChangeSettings: () -> Void
-    private let enabled = NSButton(checkboxWithTitle: "Bật gõ tắt", target: nil, action: nil)
+    private lazy var enabled = SettingsToggleRow("Bật gõ tắt", target: self, action: #selector(toggle))
     private let entries = NSPopUpButton()
     private let abbreviation = NSTextField()
     private let phrase = NSTextField()
@@ -19,8 +19,6 @@ final class ReplacementSettingsView: NSView {
         let hint = NSTextField(wrappingLabelWithString:
             "Ví dụ, lưu “dc” thành “địa chỉ”, rồi gõ dc và nhấn dấu cách trong chế độ tiếng Việt."
         )
-        enabled.target = self
-        enabled.action = #selector(toggle)
         entries.target = self
         entries.action = #selector(selectEntry)
         entries.setAccessibilityLabel("Mục gõ tắt đã lưu")
@@ -63,6 +61,7 @@ final class ReplacementSettingsView: NSView {
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 22),
             stack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -20),
             form.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            enabled.widthAnchor.constraint(equalTo: stack.widthAnchor),
             divider.widthAnchor.constraint(equalTo: stack.widthAnchor),
             feedback.widthAnchor.constraint(equalTo: stack.widthAnchor),
             hint.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -74,7 +73,7 @@ final class ReplacementSettingsView: NSView {
     required init?(coder: NSCoder) { nil }
 
     func reloadToggle() {
-        enabled.state = settings.replacementsEnabled ? .on : .off
+        enabled.control.state = settings.replacementsEnabled ? .on : .off
     }
 
     private func reloadEntries(selecting key: String? = nil) {
@@ -102,7 +101,7 @@ final class ReplacementSettingsView: NSView {
 
     @objc private func toggle() {
         didChangeSettings()
-        settings.replacementsEnabled = enabled.state == .on
+        settings.replacementsEnabled = enabled.control.state == .on
     }
 
     @objc private func saveEntry() {

@@ -9,7 +9,7 @@ enum EnglishSpelling {
         color comment commit config connect console contact content continue copy correct
         create current dashboard data database debug default delete deploy desktop detail
         device dialog diff directory discord display docker document done download draft
-        edit email empty enabled editor error example excel export extension false feature
+        edit email empty enabled editor error example excel expect expected export extension false feature
         feedback field file files filter final finish firefox fix folder font format forward
         framework function game gate general github gitlab good great group guide handle
         happy hello help history home image import input install issue item javascript

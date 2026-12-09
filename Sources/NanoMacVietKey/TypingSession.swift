@@ -8,6 +8,7 @@ struct TypingConfiguration {
     var toneStyle = ToneStyle.modern
     var restoresForeignWords = true
     var quickTelex = false
+    var capitalizesSentences = false
     var replacements: [String: String] = [:]
 }
 

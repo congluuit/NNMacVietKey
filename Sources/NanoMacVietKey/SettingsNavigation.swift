@@ -14,13 +14,8 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
     required init?(coder: NSCoder) { nil }
 
     override func loadView() {
-        let root = NSView()
-        root.wantsLayer = true
-        root.layer?.backgroundColor = NSColor(srgbRed: 0.065, green: 0.09, blue: 0.14, alpha: 1).cgColor
-        let sidebar = NSVisualEffectView()
-        sidebar.material = .sidebar
-        sidebar.blendingMode = .withinWindow
-        sidebar.state = .active
+        let root = SettingsSurface(SettingsStyle.canvas)
+        let sidebar = SettingsSurface(SettingsStyle.surface)
         let icon = NSImageView(image: NSApp.applicationIconImage)
         icon.imageScaling = .scaleProportionallyDown
         icon.setAccessibilityElement(false)
@@ -29,6 +24,7 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("settings"))
         table.addTableColumn(column)
         table.style = .sourceList
+        table.selectionHighlightStyle = .regular
         table.headerView = nil
         table.backgroundColor = .clear
         table.rowHeight = 31
@@ -90,10 +86,9 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let label = NSTextField(labelWithString: pages[row].0)
         label.font = .systemFont(ofSize: 13, weight: .medium)
-        label.textColor = NSColor(srgbRed: 0.9, green: 0.94, blue: 0.97, alpha: 1)
+        label.textColor = .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         let cell = NSTableCellView()
-        cell.textField = label
         cell.addSubview(label)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: cell.leadingAnchor),
@@ -101,6 +96,10 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
             label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
         return cell
+    }
+
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
+        SettingsNavigationRow()
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
@@ -115,9 +114,11 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
         currentPage = page
         let heading = NSTextField(labelWithString: title)
         heading.font = .systemFont(ofSize: 25, weight: .semibold)
-        heading.textColor = NSColor(srgbRed: 0.54, green: 0.93, blue: 0.86, alpha: 1)
+        heading.textColor = SettingsStyle.accent
         let divider = NSBox()
-        divider.boxType = .separator
+        divider.boxType = .custom
+        divider.borderWidth = 0
+        divider.fillColor = SettingsStyle.violet
         for child in [heading, divider, page] {
             child.translatesAutoresizingMaskIntoConstraints = false
             body.addSubview(child)
@@ -128,10 +129,18 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
             divider.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
             divider.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -24),
             divider.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 14),
+            divider.heightAnchor.constraint(equalToConstant: 1),
             page.leadingAnchor.constraint(equalTo: body.leadingAnchor),
             page.trailingAnchor.constraint(equalTo: body.trailingAnchor),
             page.topAnchor.constraint(equalTo: divider.bottomAnchor),
             page.bottomAnchor.constraint(equalTo: body.bottomAnchor),
         ])
+    }
+}
+
+private final class SettingsNavigationRow: NSTableRowView {
+    override func drawSelection(in dirtyRect: NSRect) {
+        SettingsStyle.selection.setFill()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 2, dy: 1), xRadius: 6, yRadius: 6).fill()
     }
 }

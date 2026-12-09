@@ -30,6 +30,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease,assets --jq '
+            (.isDraft | not) and (.isPrerelease | not) and
+            ([.assets[].name] | contains(["NANO-MacVietKey-arm64.zip", "nano-update.json", "nano-update.sig"]))
+          ' 2>/dev/null | /usr/bin/grep -qx true; then
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" \
             dist/release/NANO-MacVietKey-arm64.zip \
             dist/release/nano-update.json dist/release/nano-update.sig \

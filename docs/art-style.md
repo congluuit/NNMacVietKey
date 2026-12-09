@@ -13,3 +13,5 @@ Edit the existing N logo as the reference. Keep the same tightly cropped ink-nav
 ## Cài đặt trên macOS
 
 Dùng thanh bên để giữ các nhóm chức năng luôn nhìn thấy. Nền xanh mực và tiêu đề ngọc lam nối giao diện với biểu tượng NANO. Vùng gõ thử dùng chữ đơn cách để người dùng dễ theo dõi từng phím và nhìn thấy dấu tiếng Việt ngay khi xuất hiện. Các điều khiển giữ kiểu macOS với độ tương phản và tiêu điểm bàn phím của hệ thống.
+
+Các hàng tùy chọn đặt tên và lời giải thích ở trái, công tắc ở phải. Viền ngọc lam giúp nhận ra tùy chọn đang bật bên cạnh vị trí nút gạt. Ở giao diện sáng, nền xanh băng và chữ xanh dầu giữ hệ màu của bản tối. Đường tím dưới tiêu đề phân tách điều hướng khỏi nội dung.

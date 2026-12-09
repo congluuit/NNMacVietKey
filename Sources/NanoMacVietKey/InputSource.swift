@@ -3,15 +3,31 @@ import Foundation
 import AppKit
 
 enum InputSource {
+    enum Route: Equatable {
+        case nano, englishLayout, other
+    }
     static let bundleID = "vn.nano.inputmethod.MacVietKey"
     static let settingsURL = URL(string: "nano-macvietkey://settings")!
     static let connectionName = bundleID + "_Connection"
     static let selectionDidChange = Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String)
 
-    static var isSelected: Bool {
-        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
-              let property = TISGetInputSourceProperty(source, kTISPropertyBundleID) else { return false }
-        return Unmanaged<CFString>.fromOpaque(property).takeUnretainedValue() as String == bundleID
+    static var isSelected: Bool { currentRoute == .nano }
+
+    static var currentRoute: Route {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return .other }
+        func property(_ key: CFString) -> String? {
+            TISGetInputSourceProperty(source, key).map {
+                Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String
+            }
+        }
+        if property(kTISPropertyBundleID) == bundleID { return .nano }
+        guard property(kTISPropertyInputSourceType) == kTISTypeKeyboardLayout as String,
+              let value = TISGetInputSourceProperty(source, kTISPropertyInputSourceLanguages),
+              let languages = Unmanaged<CFArray>.fromOpaque(value).takeUnretainedValue() as? [String],
+              languages.contains(where: { $0 == "en" || $0.hasPrefix("en-") }),
+              let capable = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsASCIICapable),
+              CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(capable).takeUnretainedValue()) else { return .other }
+        return .englishLayout
     }
 
     static var isRegistered: Bool {

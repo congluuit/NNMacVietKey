@@ -12,6 +12,7 @@ final class EditorComposition {
     private var session = TypingSession()
     private var ownership: MarkedTextOwnership?
     private var abandonedMark = false
+    private var capitalization = SentenceCapitalization()
 
     var hasWord: Bool { ownership != nil }
 
@@ -25,17 +26,25 @@ final class EditorComposition {
             }
             return false
         }
-        guard settings.isVietnamese || hasWord else { return false }
+        guard settings.isVietnamese || hasWord else {
+            capitalization.reset()
+            return false
+        }
 
         let selected = client.selectedRange()
         if hasWord && !checkOwnership(marked: marked, selected: selected) {
             clear()
+            capitalization.reset()
         }
         if !hasWord && marked.location != NSNotFound {
             return false
         }
 
-        guard let edit = session.edit(for: event, settings: settings) else {
+        let uppercase = settings.capitalizesSentences && selected.length == 0 &&
+            capitalization.shouldCapitalize(event)
+        let input = uppercase ? event.uppercasedLetter() ?? event : event
+        capitalization.observe(event)
+        guard let edit = session.edit(for: input, settings: settings) else {
             if hasWord && settings.isVietnamese, let separator = inlineSeparator(event) {
                 let expansion = separator == " "
                     ? session.replacementKey.flatMap { settings.replacements[$0] } : nil
@@ -59,6 +68,7 @@ final class EditorComposition {
     }
 
     func finish(in client: any CompositionTextClient) {
+        capitalization.reset()
         guard hasWord else { return }
         if checkOwnership(marked: activeMark(in: client), selected: client.selectedRange()) {
             commitOwnedWord(in: client)
@@ -70,6 +80,7 @@ final class EditorComposition {
     func abandon() {
         abandonedMark = abandonedMark || hasWord
         clear()
+        capitalization.reset()
     }
 
     private func clear() {

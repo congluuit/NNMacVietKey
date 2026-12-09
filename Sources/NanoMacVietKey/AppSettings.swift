@@ -65,6 +65,26 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: "remembersLanguage") }
     }
 
+    var followsInputSource: Bool {
+        get { defaults.bool(forKey: "followsInputSource") }
+        set { defaults.set(newValue, forKey: "followsInputSource") }
+    }
+
+    var compatibilityEnabled: Bool {
+        get { defaults.object(forKey: "compatibilityEnabled") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "compatibilityEnabled") }
+    }
+
+    var capitalizesSentences: Bool {
+        get { defaults.bool(forKey: "capitalizesSentences") }
+        set { defaults.set(newValue, forKey: "capitalizesSentences") }
+    }
+
+    var appearance: String {
+        get { defaults.string(forKey: "appearance") ?? "system" }
+        set { defaults.set(newValue, forKey: "appearance") }
+    }
+
     var applicationLanguages: [String: Bool] {
         get { defaults.dictionary(forKey: "applicationLanguages") as? [String: Bool] ?? [:] }
         set { defaults.set(newValue, forKey: "applicationLanguages") }
@@ -96,6 +116,7 @@ final class AppSettings {
         TypingConfiguration(isVietnamese: language(for: application), method: method, toneStyle: toneStyle,
                             restoresForeignWords: restoresForeignWords,
                             quickTelex: quickTelex,
+                            capitalizesSentences: capitalizesSentences,
                             replacements: replacementsEnabled ? replacements : [:])
     }
 }

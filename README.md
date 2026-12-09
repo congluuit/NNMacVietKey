@@ -4,7 +4,9 @@ Bộ gõ tiếng Việt cho macOS với Telex, VNI, gõ tắt, chế độ Việ
 
 **Tải bản ổn định cho Apple Silicon, macOS 13 trở lên.** [GitHub Releases](https://github.com/congluuit/NNMacVietKey/releases/latest)
 
-![Cài đặt gõ tiếng Việt, Telex nhanh và ô gõ thử](docs/images/settings-typing.png)
+![Giao diện tối với công tắc và ô gõ thử](docs/images/settings-typing.png)
+
+Đổi giữa **Hệ thống**, **Sáng** và **Tối** trong **Cài đặt → Giao diện**. [Xem giao diện sáng](docs/images/settings-typing-light.png)
 
 ## Cài đặt lần đầu
 
@@ -26,11 +28,20 @@ Gói phát hành hiện được ký ad hoc. Nếu macOS chặn lần mở đầ
 | Telex nhanh | Bật tùy chọn, rồi dùng `cc`, `gg`, `kk`, `nn`, `pp`, `qq`, `tt` ở đầu từ để ra `ch`, `gi`, `kh`, `ng`, `ph`, `qu`, `th`. |
 | Gõ Việt xen Anh | Bật **Tự khôi phục từ tiếng Anh**. Gõ `vis duj Windows, Office!` bằng Telex để thử “ví dụ Windows, Office!”. |
 | Trả lại phím gốc | Nhấn **Esc** khi từ vẫn đang soạn. Ví dụ `as` cho “á”, rồi Esc trả về “as”. |
+| Viết hoa đầu câu | Bật tùy chọn để viết hoa chữ đầu tiên sau dấu kết câu và dấu cách, hoặc sau Enter. |
 | Đổi Việt/Anh | Dùng menu **VI/EN** hoặc nhấn rồi nhả riêng **Ctrl + Shift**. Tổ hợp này cần quyền Giám sát bàn phím. |
 
 ### Chế độ theo ứng dụng
 
 Mở **Cài đặt → Theo ứng dụng** và bật **Nhớ Việt/Anh theo từng ứng dụng**. Sau khi bạn đổi VI/EN trong một ứng dụng, NANO sẽ dùng lại chế độ đó khi bạn quay lại. Bạn cũng có thể chọn trực tiếp một ứng dụng trong Cài đặt, chọn Việt hoặc Anh, hoặc xóa lựa chọn riêng để ứng dụng theo chế độ chung.
+
+### Nguồn nhập và ô autocomplete
+
+Mở **Cài đặt → Tương thích**. Công tắc **Tự động theo nguồn nhập** cho phép NANO xử lý các ô văn bản hỗ trợ Trợ năng khi dùng bàn phím tiếng Anh như ABC. NANO tạm dừng khi macOS chuyển sang bộ gõ khác và dùng lại chế độ Việt/Anh của ứng dụng khi quay lại nguồn nhập phù hợp. Cấp quyền **Giám sát bàn phím** và **Trợ năng** để dùng đường gõ theo bàn phím ABC.
+
+**Tương thích ô tìm kiếm và autocomplete** bật mặc định. Đường chèn riêng dùng cho Chrome, Arc, Spotlight và JetBrains khi ứng dụng cung cấp vùng chữ có thể đối chiếu. NANO chỉ thay từ đang gõ và phần gợi ý đang được chọn ở cuối từ. Claude Code CLI dùng cơ chế nhập văn bản của terminal đang chạy. Một số terminal cung cấp vùng soạn thảo qua InputMethodKit, các terminal khác dùng vùng gõ có gạch chân của macOS.
+
+![Công tắc theo nguồn nhập và tương thích](docs/images/settings-compatibility.png)
 
 ## Gõ tắt
 
