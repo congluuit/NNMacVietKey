@@ -47,13 +47,15 @@ final class NanoInputController: IMKInputController {
         let typing = settings.typing(for: application)
         let handled: Bool
         let directEditor = DirectInputMethodEditor(editor: editor)
+        // Codex can report a marked range after the composer has cleared it.
+        let requiresDirectEditing = Compatibility.requiresDirectEditing(application)
         isApplyingEdit = true
         defer { isApplyingEdit = false }
         if settings.compatibilityEnabled, Compatibility.usesNativeDirectEditing(application),
-           !composition.hasWord, editor.markedRange().length == 0,
-           direct.hasWord || directEditor.canReadText {
+           !composition.hasWord,
+           requiresDirectEditing || (editor.markedRange().length == 0 && (direct.hasWord || directEditor.canReadText)) {
             handled = direct.handle(event, client: directEditor, settings: typing,
-                                    allowsSuggestion: !Compatibility.isTerminal(application))
+                                    allowsSuggestion: !requiresDirectEditing && !Compatibility.isTerminal(application))
         } else {
             direct.reset()
             handled = composition.handle(event, client: editor, settings: typing)

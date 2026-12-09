@@ -4,8 +4,12 @@ import ApplicationServices
 enum Compatibility {
     static func usesNativeDirectEditing(_ bundleID: String?) -> Bool {
         guard let id = bundleID?.lowercased() else { return false }
-        return id.hasPrefix("com.google.chrome") || id == "company.thebrowser.browser" ||
+        return requiresDirectEditing(id) || id.hasPrefix("com.google.chrome") || id == "company.thebrowser.browser" ||
             usesDirectEditing(bundleID: id, role: nil, subrole: nil, roleDescription: nil) || isTerminal(id)
+    }
+
+    static func requiresDirectEditing(_ bundleID: String?) -> Bool {
+        bundleID?.caseInsensitiveCompare("com.openai.codex") == .orderedSame
     }
 
     static func usesDirectEditing(bundleID: String?, role: String?, subrole: String?,

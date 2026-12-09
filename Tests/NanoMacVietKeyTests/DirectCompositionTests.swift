@@ -53,6 +53,9 @@ final class DirectCompositionTests: XCTestCase {
                                                         subrole: nil, roleDescription: nil))
         XCTAssertTrue(Compatibility.usesNativeDirectEditing("com.apple.Spotlight"))
         XCTAssertTrue(Compatibility.usesNativeDirectEditing("com.jetbrains.intellij"))
+        XCTAssertTrue(Compatibility.usesNativeDirectEditing("com.openai.codex"))
+        XCTAssertTrue(Compatibility.requiresDirectEditing("com.openai.codex"))
+        XCTAssertFalse(Compatibility.requiresDirectEditing("com.google.Chrome"))
         XCTAssertTrue(Compatibility.isTerminal("com.mitchellh.ghostty"))
         XCTAssertFalse(Compatibility.usesDirectEditing(bundleID: "com.google.Chrome", role: "AXTextArea",
                                                          subrole: nil, roleDescription: nil))
