@@ -1,0 +1,36 @@
+name: Build and publish macOS release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run Swift tests
+        run: swift test
+      - name: Build and sign the release
+        env:
+          NANO_UPDATE_SIGNING_KEY: ${{ secrets.NANO_UPDATE_SIGNING_KEY }}
+        run: |
+          test "$(swift Scripts/sign-update.swift public-key)" = "tDlmMFhDfM6GqVtvVp/zq7LfK5Bk61bmV/JOoLxqYHs="
+          Scripts/package-release.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/release/NANO-MacVietKey-arm64.zip \
+            dist/release/nano-update.json dist/release/nano-update.sig \
+            --verify-tag --title "NANO MacVietKey ${GITHUB_REF_NAME#v}" --generate-notes
