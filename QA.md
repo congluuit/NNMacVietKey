@@ -5,6 +5,8 @@
 - Kiểm thử tự động bao gồm Telex nhanh, khôi phục phím gốc, xác minh chữ ký Ed25519 và từ chối nội dung tải về sai mã băm.
 - Ô gõ thử AppKit xử lý “chào bạn, tiếng Việt!”. Kiểm tra điều hướng năm mục, lưu và xóa một mục gõ tắt, nhớ ngôn ngữ theo ứng dụng và công tắc Finder ngoài màn hình.
 - Ảnh trong README chụp từ các cửa sổ AppKit dựng đúng giao diện bản phát hành, dùng nội dung mẫu.
+- 40 bài XCTest đạt. Đã cài đè cả hai gói trên máy phát triển và xác nhận nguồn nhập NANO được chọn. macOS yêu cầu cấp lại quyền Giám sát bàn phím và Trợ năng cho bản ký ad hoc.
+- Đường tải của bộ cập nhật tìm được v0.3.0 từ GitHub Releases khi mô phỏng bản cũ hơn, xác minh chữ ký và mã băm, giải nén, rồi kiểm tra chữ ký của cả hai gói ứng dụng. Bản v0.3.0 được đóng gói và đăng từ máy phát triển sau khi công việc GitHub Actions chờ runner macOS.
 
 ## Bản 0.2.0
 
