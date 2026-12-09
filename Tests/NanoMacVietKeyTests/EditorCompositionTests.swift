@@ -105,6 +105,14 @@ final class EditorCompositionTests: XCTestCase {
         XCTAssertEqual(client.document, "Thử: tiếng Việt ")
     }
 
+    func testWholeMarkedWordSelectionKeepsVietnameseComposition() throws {
+        let client = RecordingClient(prefix: "Thử: ", reportsRanges: true, selectsWholeMark: true)
+        try type("tieengs Vieetj ", into: EditorComposition(), client: client)
+        XCTAssertEqual(client.document, "Thử: tiếng Việt ")
+        XCTAssertEqual(client.insertions, ["tiếng ", "Việt "])
+        XCTAssertTrue(client.passthrough.isEmpty)
+    }
+
     private func type(_ keys: String, into composition: EditorComposition, client: RecordingClient,
                       settings: TypingConfiguration = TypingConfiguration()) throws {
         for key in keys {
@@ -128,6 +136,7 @@ final class EditorCompositionTests: XCTestCase {
 private final class RecordingClient: CompositionTextClient {
     private let reportsRanges: Bool
     private let reportsEmptyMark: Bool
+    private let selectsWholeMark: Bool
     private let unknown = NSRange(location: NSNotFound, length: 0)
     private(set) var document: String
     private(set) var marked = ""
@@ -135,10 +144,11 @@ private final class RecordingClient: CompositionTextClient {
     private(set) var passthrough: [String] = []
     var onInsert: (() -> Void)?
 
-    init(prefix: String, reportsRanges: Bool, reportsEmptyMark: Bool = false) {
+    init(prefix: String, reportsRanges: Bool, reportsEmptyMark: Bool = false, selectsWholeMark: Bool = false) {
         document = prefix
         self.reportsRanges = reportsRanges
         self.reportsEmptyMark = reportsEmptyMark
+        self.selectsWholeMark = selectsWholeMark
     }
 
     func markedRange() -> NSRange {
@@ -151,6 +161,7 @@ private final class RecordingClient: CompositionTextClient {
 
     func selectedRange() -> NSRange {
         guard reportsRanges else { return unknown }
+        if selectsWholeMark && !marked.isEmpty { return markedRange() }
         return NSRange(location: document.utf16.count + marked.utf16.count, length: 0)
     }
 

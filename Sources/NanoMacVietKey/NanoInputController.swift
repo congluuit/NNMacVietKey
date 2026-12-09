@@ -103,7 +103,10 @@ private struct InputMethodEditor: CompositionTextClient {
     let client: IMKTextInput
     private let activeMark = NSRange(location: NSNotFound, length: 0)
 
-    func markedRange() -> NSRange { client.markedRange() }
+    func markedRange() -> NSRange {
+        let range = client.markedRange()
+        return range.location == NSNotFound ? activeMark : range
+    }
     func selectedRange() -> NSRange { client.selectedRange() }
 
     func setMarkedText(_ text: String, caret: Int) {

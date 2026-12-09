@@ -13,7 +13,8 @@ struct MarkedTextOwnership {
             let (end, overflow) = marked.location.addingReportingOverflow(marked.length)
             guard !overflow, marked.length == textLength,
                   (confirmedStart ?? start ?? marked.location) == marked.location,
-                  selected.location == NSNotFound || (selected.location == end && selected.length == 0) else {
+                  selected.location == NSNotFound || selected == marked ||
+                    (selected.location == end && selected.length == 0) else {
                 return false
             }
             confirmedStart = marked.location
