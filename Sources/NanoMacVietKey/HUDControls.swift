@@ -1,5 +1,4 @@
 import AppKit
-import QuartzCore
 
 enum MotionIcon {
     static func image(_ name: String, size: CGFloat) -> NSImage? {
@@ -52,30 +51,26 @@ final class HUDFrame: NSView {
 }
 
 final class AppearanceToggle: NSView {
-    private let light = NSButton(title: "Sáng", target: nil, action: nil)
-    private let dark = NSButton(title: "Tối", target: nil, action: nil)
+    private let control = NSSwitch()
     private let onChange: (Bool) -> Void
-    private let pulse = CASpringAnimation(keyPath: "transform.scale")
 
     init(onChange: @escaping (Bool) -> Void) {
         self.onChange = onChange
         super.init(frame: .zero)
         let border = NSBox()
         border.boxType = .separator
-        for (button, icon, action) in [(light, "sun", #selector(selectLight)), (dark, "moon", #selector(selectDark))] {
-            button.setButtonType(.pushOnPushOff)
-            button.bezelStyle = .regularSquare
-            button.image = MotionIcon.image(icon, size: 19)
-            button.imagePosition = .imageLeft
-            button.imageScaling = .scaleNone
-            button.target = self
-            button.action = action
-            button.wantsLayer = true
-            button.setAccessibilityLabel("Giao diện \(button.title.lowercased())")
-        }
-        let options = NSStackView(views: [light, dark])
-        options.distribution = .fillEqually
-        options.spacing = 4
+        control.target = self
+        control.action = #selector(changeAppearance)
+        control.setAccessibilityLabel("Giao diện tối")
+        control.setAccessibilityHelp("Bật để dùng giao diện tối, tắt để dùng giao diện sáng.")
+        control.setContentHuggingPriority(.required, for: .horizontal)
+        control.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let light = Self.modeLabel("Sáng", icon: "sun")
+        let dark = Self.modeLabel("Tối", icon: "moon")
+        let options = NSStackView(views: [light, control, dark])
+        options.alignment = .centerY
+        options.spacing = 7
+        light.widthAnchor.constraint(equalTo: dark.widthAnchor).isActive = true
         let stack = NSStackView(views: [border, options])
         stack.orientation = .vertical
         stack.spacing = 10
@@ -90,11 +85,6 @@ final class AppearanceToggle: NSView {
             options.widthAnchor.constraint(equalTo: stack.widthAnchor),
             options.heightAnchor.constraint(equalToConstant: 33),
         ])
-        pulse.fromValue = 0.92
-        pulse.toValue = 1
-        pulse.damping = 17
-        pulse.stiffness = 290
-        pulse.duration = 0.28
     }
 
     required init?(coder: NSCoder) { nil }
@@ -109,20 +99,23 @@ final class AppearanceToggle: NSView {
         sync()
     }
 
-    @objc private func selectLight() { select(false, button: light) }
-    @objc private func selectDark() { select(true, button: dark) }
-
-    private func select(_ isDark: Bool, button: NSButton) {
-        onChange(isDark)
+    @objc private func changeAppearance() {
+        onChange(control.state == .on)
         sync()
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            button.layer?.add(pulse, forKey: "themeFeedback")
-        }
     }
 
     private func sync() {
         let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        light.state = isDark ? .off : .on
-        dark.state = isDark ? .on : .off
+        control.state = isDark ? .on : .off
+    }
+
+    private static func modeLabel(_ title: String, icon: String) -> NSStackView {
+        let text = NSTextField(labelWithString: title)
+        text.font = .systemFont(ofSize: 11, weight: .medium)
+        text.setAccessibilityElement(false)
+        let label = NSStackView(views: [MotionIcon.imageView(icon, size: 19), text])
+        label.alignment = .centerY
+        label.spacing = 3
+        return label
     }
 }

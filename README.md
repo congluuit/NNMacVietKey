@@ -6,7 +6,7 @@ Bộ gõ tiếng Việt cho macOS với Telex, VNI, gõ tắt, chế độ Việ
 
 ![Giao diện HUD tối với icon Motion IconsRoom, công tắc và ô gõ thử](docs/images/settings-typing.png)
 
-Đổi giữa **Sáng** và **Tối** bằng nút mặt trời và mặt trăng ở đáy thanh bên. Kiểu gõ, cách đặt dấu và ngôn ngữ theo ứng dụng có hai lựa chọn đặt cạnh nhau. [Xem giao diện sáng](docs/images/settings-typing-light.png)
+Gạt công tắc **Sáng/Tối** giữa icon mặt trời và mặt trăng ở đáy thanh bên. Kiểu gõ, cách đặt dấu và ngôn ngữ theo ứng dụng có hai lựa chọn đặt cạnh nhau. [Xem giao diện sáng](docs/images/settings-typing-light.png)
 
 ## Cài đặt lần đầu
 
