@@ -1,5 +1,10 @@
 # Kiểm thử NANO MacVietKey
 
+## Bản 0.3.2
+
+- Đã chụp và kiểm tra sáu mục Cài đặt trong cửa sổ AppKit thử nghiệm có tài nguyên đóng gói. Đã đổi Sáng/Tối bằng nút có icon ở chân thanh bên, đổi Telex sang VNI và đổi cách đặt dấu bằng điều khiển hai lựa chọn.
+- Đã gõ thử Telex, bật công tắc theo nguồn nhập và lưu mục gõ tắt trong giao diện mới.
+
 ## Bản 0.3.1
 
 - 45 bài XCTest đạt. Các ca mới xác minh chỉ thay vùng từ và gợi ý đã chọn, giữ nguyên văn bản khi con trỏ đổi chỗ, nhận diện nhóm ứng dụng tương thích, khôi phục từ tiếng Anh và viết hoa đầu câu.

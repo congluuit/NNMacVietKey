@@ -4,9 +4,9 @@ Bộ gõ tiếng Việt cho macOS với Telex, VNI, gõ tắt, chế độ Việ
 
 **Tải bản ổn định cho Apple Silicon, macOS 13 trở lên.** [GitHub Releases](https://github.com/congluuit/NNMacVietKey/releases/latest)
 
-![Giao diện tối với công tắc và ô gõ thử](docs/images/settings-typing.png)
+![Giao diện HUD tối với icon Motion IconsRoom, công tắc và ô gõ thử](docs/images/settings-typing.png)
 
-Đổi giữa **Hệ thống**, **Sáng** và **Tối** trong **Cài đặt → Giao diện**. [Xem giao diện sáng](docs/images/settings-typing-light.png)
+Đổi giữa **Sáng** và **Tối** bằng nút mặt trời và mặt trăng ở đáy thanh bên. Kiểu gõ, cách đặt dấu và ngôn ngữ theo ứng dụng có hai lựa chọn đặt cạnh nhau. [Xem giao diện sáng](docs/images/settings-typing-light.png)
 
 ## Cài đặt lần đầu
 

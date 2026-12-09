@@ -5,8 +5,9 @@ import VietnameseCore
 
 final class SettingsWindow: NSWindowController {
     private let settings: AppSettings
-    private let method = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let toneStyle = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let method = NSSegmentedControl(labels: ["Telex", "VNI"], trackingMode: .selectOne, target: nil, action: nil)
+    private let toneStyle = NSSegmentedControl(labels: ["Mới · hoà", "Cũ · hòa"], trackingMode: .selectOne,
+                                               target: nil, action: nil)
     private let sourceStatus = NSTextField(wrappingLabelWithString: "")
     private let activateSource = NSButton(title: "Chọn NANO làm nguồn nhập", target: nil, action: nil)
     private lazy var vietnameseMode = SettingsToggleRow("Bộ gõ tiếng Việt", target: self, action: #selector(changeVietnameseMode))
@@ -27,11 +28,14 @@ final class SettingsWindow: NSWindowController {
     private let routeStatus = NSTextField(wrappingLabelWithString: "")
     private let routeKeyboardPermission = NSButton(title: "Cấp quyền giám sát bàn phím", target: nil, action: nil)
     private let routeAccessibilityPermission = NSButton(title: "Cấp quyền trợ năng", target: nil, action: nil)
-    private let theme = NSSegmentedControl(labels: ["Hệ thống", "Sáng", "Tối"], trackingMode: .selectOne,
-                                           target: nil, action: nil)
+    private lazy var theme = AppearanceToggle { [weak self] dark in
+        self?.settings.appearance = dark ? "dark" : "light"
+        self?.applyAppearance()
+    }
     private let applicationModes = NSPopUpButton()
-    private let applicationMode = NSPopUpButton()
-    private let applicationDefault = NSPopUpButton()
+    private let applicationMode = NSSegmentedControl(labels: ["VI", "EN"], trackingMode: .selectOne, target: nil, action: nil)
+    private let applicationDefault = NSSegmentedControl(labels: ["Tiếng Việt", "Tiếng Anh"], trackingMode: .selectOne,
+                                                        target: nil, action: nil)
     private let forgetApplication = NSButton(title: "Dùng chế độ mặc định", target: nil, action: nil)
     private let appModeHint = NSTextField(wrappingLabelWithString: "")
     private lazy var autoUpdate = SettingsToggleRow("Tự động tải và cài bản ổn định", target: self,
@@ -131,8 +135,8 @@ final class SettingsWindow: NSWindowController {
     }
 
     func reloadControls() {
-        method.selectItem(at: settings.method == .telex ? 0 : 1)
-        toneStyle.selectItem(at: settings.toneStyle == .modern ? 0 : 1)
+        method.selectedSegment = settings.method == .telex ? 0 : 1
+        toneStyle.selectedSegment = settings.toneStyle == .modern ? 0 : 1
         restore.control.state = settings.restoresForeignWords ? .on : .off
         quickTelex.control.state = settings.quickTelex ? .on : .off
         quickTelex.control.isEnabled = settings.method == .telex
@@ -163,25 +167,27 @@ final class SettingsWindow: NSWindowController {
     }
 
     private func makeTabs() -> SettingsNavigation {
-        let pages = [("Gõ tiếng Việt", typingPage()), ("Gõ tắt", replacements as NSView),
-                     ("Finder", finderPage()), ("Theo ứng dụng", applicationsPage()), ("Cập nhật", updatePage()),
-                     ("Tương thích", compatibilityPage()), ("Giao diện", appearancePage())]
+        let pages = [("Gõ tiếng Việt", "keyboard", typingPage()), ("Gõ tắt", "clipboard", replacements as NSView),
+                     ("Finder", "folder", finderPage()), ("Theo ứng dụng", "monitor", applicationsPage()),
+                     ("Cập nhật", "download", updatePage()), ("Tương thích", "sliders", compatibilityPage())]
         vietnameseMode.control.state = settings.isVietnamese ? .on : .off
         reloadControls()
-        return SettingsNavigation(pages: pages)
+        return SettingsNavigation(pages: pages, footer: theme)
     }
 
     private func typingPage() -> NSView {
         activateSource.target = self
         activateSource.action = #selector(activateNano)
-        method.addItems(withTitles: ["Telex", "VNI"])
-        method.selectItem(at: settings.method == .telex ? 0 : 1)
+        method.segmentStyle = .rounded
+        method.setWidth(63, forSegment: 0)
+        method.setWidth(63, forSegment: 1)
         method.setAccessibilityLabel("Kiểu gõ")
         method.target = self
         method.action = #selector(changeMethod)
 
-        toneStyle.addItems(withTitles: ["Dấu mới (hoà)", "Dấu cũ (hòa)"])
-        toneStyle.selectItem(at: settings.toneStyle == .modern ? 0 : 1)
+        toneStyle.segmentStyle = .rounded
+        toneStyle.setWidth(74, forSegment: 0)
+        toneStyle.setWidth(74, forSegment: 1)
         toneStyle.setAccessibilityLabel("Cách đặt dấu")
         toneStyle.target = self
         toneStyle.action = #selector(changeToneStyle)
@@ -199,9 +205,8 @@ final class SettingsWindow: NSWindowController {
         options.yPlacement = .center
 
         let area = NSScrollView()
-        area.borderType = .bezelBorder
+        area.borderType = .noBorder
         area.hasVerticalScroller = true
-        area.heightAnchor.constraint(equalToConstant: 70).isActive = true
         sample.frame.size = NSSize(width: 520, height: 68)
         sample.isRichText = false
         sample.isAutomaticSpellingCorrectionEnabled = false
@@ -220,14 +225,28 @@ final class SettingsWindow: NSWindowController {
         sample.insertionPointColor = SettingsStyle.accent
         sample.setAccessibilityLabel("Gõ thử")
         area.documentView = sample
+        let console = HUDFrame()
+        area.translatesAutoresizingMaskIntoConstraints = false
+        console.addSubview(area)
+        NSLayoutConstraint.activate([
+            console.heightAnchor.constraint(equalToConstant: 78),
+            area.leadingAnchor.constraint(equalTo: console.leadingAnchor, constant: 8),
+            area.trailingAnchor.constraint(equalTo: console.trailingAnchor, constant: -8),
+            area.topAnchor.constraint(equalTo: console.topAnchor, constant: 6),
+            area.bottomAnchor.constraint(equalTo: console.bottomAnchor, constant: -6),
+        ])
 
         let sampleTitle = label("Gõ thử")
+        sampleTitle.font = .monospacedSystemFont(ofSize: 13, weight: .semibold)
+        sampleTitle.textColor = SettingsStyle.accent
+        sourceStatus.font = .monospacedSystemFont(ofSize: 12, weight: .medium)
+        sourceStatus.textColor = SettingsStyle.accent
         let escapeHelp = NSTextField(labelWithString: "Nhấn Esc trong lúc gõ để trả từ về chuỗi phím ban đầu.")
         let body = layout(
             [sourceStatus, activateSource, options, vietnameseMode, restore, quickTelex, capitalizes, shortcut,
              shortcutStatus, keyboardPermission,
-             sampleTitle, sampleHint, area, escapeHelp],
-            expand: [sourceStatus, vietnameseMode, restore, quickTelex, capitalizes, shortcut, shortcutStatus, area]
+             sampleTitle, sampleHint, console, escapeHelp],
+            expand: [sourceStatus, vietnameseMode, restore, quickTelex, capitalizes, shortcut, shortcutStatus, console]
         )
         body.setCustomSpacing(4, after: sampleTitle)
         return page(containing: body)
@@ -237,11 +256,13 @@ final class SettingsWindow: NSWindowController {
         applicationModes.target = self
         applicationModes.action = #selector(selectApplicationMode)
         applicationModes.setAccessibilityLabel("Ứng dụng đã lưu")
-        applicationMode.addItems(withTitles: ["Tiếng Việt", "Tiếng Anh"])
+        applicationMode.segmentStyle = .rounded
         applicationMode.target = self
         applicationMode.action = #selector(changeApplicationMode)
         applicationMode.setAccessibilityLabel("Ngôn ngữ của ứng dụng")
-        applicationDefault.addItems(withTitles: ["Tiếng Việt", "Tiếng Anh"])
+        applicationMode.setToolTip("Tiếng Việt", forSegment: 0)
+        applicationMode.setToolTip("Tiếng Anh", forSegment: 1)
+        applicationDefault.segmentStyle = .rounded
         applicationDefault.target = self
         applicationDefault.action = #selector(changeDefaultLanguage)
         applicationDefault.setAccessibilityLabel("Ngôn ngữ mặc định")
@@ -290,16 +311,8 @@ final class SettingsWindow: NSWindowController {
         return page(containing: body)
     }
 
-    private func appearancePage() -> NSView {
-        theme.target = self
-        theme.action = #selector(changeAppearance)
-        theme.setAccessibilityLabel("Giao diện")
-        theme.selectedSegment = ["system", "light", "dark"].firstIndex(of: settings.appearance) ?? 0
-        return page(containing: layout([label("Chế độ màu"), theme], expand: []))
-    }
-
     private func reloadApplications() {
-        applicationDefault.selectItem(at: settings.isVietnamese ? 0 : 1)
+        applicationDefault.selectedSegment = settings.isVietnamese ? 0 : 1
         let selection = applicationModes.selectedItem?.representedObject as? String
         applicationModes.removeAllItems()
         for id in settings.applicationLanguages.keys.sorted() {
@@ -372,26 +385,35 @@ final class SettingsWindow: NSWindowController {
     }
 
     private func page(containing body: NSStackView) -> NSView {
-        let page = NSView()
-        page.addSubview(body)
+        let page = NSScrollView()
+        page.drawsBackground = false
+        page.hasVerticalScroller = true
+        page.autohidesScrollers = true
+        let document = SettingsDocumentView()
+        document.translatesAutoresizingMaskIntoConstraints = false
+        page.documentView = document
+        document.addSubview(body)
         NSLayoutConstraint.activate([
-            body.leadingAnchor.constraint(equalTo: page.leadingAnchor, constant: 24),
-            body.trailingAnchor.constraint(equalTo: page.trailingAnchor, constant: -24),
-            body.topAnchor.constraint(equalTo: page.topAnchor, constant: 22),
-            body.bottomAnchor.constraint(lessThanOrEqualTo: page.bottomAnchor, constant: -20),
+            document.leadingAnchor.constraint(equalTo: page.contentView.leadingAnchor),
+            document.topAnchor.constraint(equalTo: page.contentView.topAnchor),
+            document.widthAnchor.constraint(equalTo: page.contentView.widthAnchor),
+            body.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 24),
+            body.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -24),
+            body.topAnchor.constraint(equalTo: document.topAnchor, constant: 22),
+            body.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -20),
         ])
         return page
     }
 
     @objc private func changeMethod() {
         didChangeSettings()
-        settings.method = method.indexOfSelectedItem == 0 ? .telex : .vni
+        settings.method = method.selectedSegment == 0 ? .telex : .vni
         reloadControls()
     }
 
     @objc private func changeToneStyle() {
         didChangeSettings()
-        settings.toneStyle = toneStyle.indexOfSelectedItem == 0 ? .modern : .traditional
+        settings.toneStyle = toneStyle.selectedSegment == 0 ? .modern : .traditional
     }
 
     @objc private func changeFinderCut() {
@@ -431,7 +453,7 @@ final class SettingsWindow: NSWindowController {
         applicationModes.isEnabled = language != nil
         applicationMode.isEnabled = language != nil
         forgetApplication.isEnabled = language != nil
-        applicationMode.selectItem(at: language == false ? 1 : 0)
+        applicationMode.selectedSegment = language == false ? 1 : 0
         appModeHint.stringValue = settings.remembersLanguage
             ? "Mặc định cho ứng dụng mới: \(settings.isVietnamese ? "tiếng Việt" : "tiếng Anh")."
             : "NANO đang dùng chung một chế độ cho mọi ứng dụng."
@@ -440,13 +462,13 @@ final class SettingsWindow: NSWindowController {
     @objc private func changeApplicationMode() {
         guard let id = applicationModes.selectedItem?.representedObject as? String else { return }
         didChangeSettings()
-        settings.applicationLanguages[id] = applicationMode.indexOfSelectedItem == 0
+        settings.applicationLanguages[id] = applicationMode.selectedSegment == 0
         didChangeSettings()
     }
 
     @objc private func changeDefaultLanguage() {
         didChangeSettings()
-        settings.isVietnamese = applicationDefault.indexOfSelectedItem == 0
+        settings.isVietnamese = applicationDefault.selectedSegment == 0
         selectApplicationMode()
         didChangeSettings()
     }
@@ -506,13 +528,6 @@ final class SettingsWindow: NSWindowController {
         didChangeSettings()
     }
 
-    @objc private func changeAppearance() {
-        let modes = ["system", "light", "dark"]
-        guard modes.indices.contains(theme.selectedSegment) else { return }
-        settings.appearance = modes[theme.selectedSegment]
-        applyAppearance()
-    }
-
     private func applyAppearance() {
         switch settings.appearance {
         case "light": window?.appearance = NSAppearance(named: .aqua)
@@ -543,6 +558,10 @@ final class SettingsWindow: NSWindowController {
     @objc private func askForFinderPermission() {
         requestFinderPermission()
     }
+}
+
+private final class SettingsDocumentView: NSView {
+    override var isFlipped: Bool { true }
 }
 
 private final class TypingSample: NSTextView {

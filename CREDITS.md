@@ -7,3 +7,6 @@ NANO MacVietKey dùng AppKit và InputMethodKit từ SDK macOS. Bản đầu tri
 * [cmdX](https://github.com/YONN2222/cmdX/tree/1a77a759f432f62440627eb5a6a180a4bebfd8e7) minh họa vấn đề clipboard cập nhật chậm trong Finder. [Tài liệu Apple](https://support.apple.com/en-us/102650) mô tả phím Option + Command + V để di chuyển các mục đã sao chép.
 
 Biểu tượng chữ N và bàn phím được tạo bằng GPT Image trong Codex CLI từ [mô tả thiết kế](docs/art-style.md). [Ảnh gốc dùng để đóng gói](Resources/Artwork/nano-n-keyboard.png).
+
+- [Motion IconsRoom v2](https://github.com/mdanassaif/Special-IconsRoom-/tree/f311398182808011f06e51fabc83180aeedca0cc) của Mohd Anas, MIT. Các icon keyboard, clipboard, folder, monitor, download, sliders, sun và moon được chuyển từ SVG sang PNG cho AppKit. [Giấy phép MIT](Resources/Artwork/MotionIcons/LICENSE.txt)
+- [HUD Text trên Shutterstock](https://www.shutterstock.com/search/hud-text) là mẫu tham khảo phong cách. [Viền HUD riêng](Resources/Artwork/HUD/hud-frame.png) được tạo bằng GPT Image.

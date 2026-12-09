@@ -1,13 +1,15 @@
 import AppKit
 
 final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTableViewDelegate {
-    private let pages: [(String, NSView)]
+    private let pages: [(title: String, icon: String, content: NSView)]
+    private let footer: NSView
     private let table = NSTableView()
     private let body = NSView()
     private var currentPage: NSView?
 
-    init(pages: [(String, NSView)]) {
+    init(pages: [(String, String, NSView)], footer: NSView) {
         self.pages = pages
+        self.footer = footer
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -27,7 +29,7 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
         table.selectionHighlightStyle = .regular
         table.headerView = nil
         table.backgroundColor = .clear
-        table.rowHeight = 31
+        table.rowHeight = 42
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         table.allowsEmptySelection = false
         table.setAccessibilityLabel("Mục cài đặt")
@@ -42,7 +44,7 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
             child.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(child)
         }
-        for child in [icon, title, scroll] {
+        for child in [icon, title, scroll, footer] {
             child.translatesAutoresizingMaskIntoConstraints = false
             sidebar.addSubview(child)
         }
@@ -60,7 +62,10 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
             scroll.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 7),
             scroll.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -7),
             scroll.topAnchor.constraint(equalTo: icon.bottomAnchor, constant: 16),
-            scroll.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -12),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -12),
+            footer.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 12),
+            footer.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -12),
+            footer.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -16),
             divider.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             divider.widthAnchor.constraint(equalToConstant: 1),
             divider.topAnchor.constraint(equalTo: root.topAnchor),
@@ -84,14 +89,19 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
     func numberOfRows(in tableView: NSTableView) -> Int { pages.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let label = NSTextField(labelWithString: pages[row].0)
+        let label = NSTextField(labelWithString: pages[row].title)
         label.font = .systemFont(ofSize: 13, weight: .medium)
         label.textColor = .labelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         let cell = NSTableCellView()
+        let icon = MotionIcon.imageView(pages[row].icon, size: 24)
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        cell.addSubview(icon)
         cell.addSubview(label)
         NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: cell.leadingAnchor),
+            icon.leadingAnchor.constraint(equalTo: cell.leadingAnchor),
+            icon.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 8),
             label.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor),
             label.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
@@ -108,31 +118,33 @@ final class SettingsNavigation: NSViewController, NSTableViewDataSource, NSTable
     }
 
     private func display(_ index: Int) {
-        let (title, page) = pages[index]
+        let (title, image, page) = pages[index]
         guard currentPage !== page else { return }
         body.subviews.forEach { $0.removeFromSuperview() }
         currentPage = page
         let heading = NSTextField(labelWithString: title)
-        heading.font = .systemFont(ofSize: 25, weight: .semibold)
+        heading.font = .monospacedSystemFont(ofSize: 24, weight: .semibold)
         heading.textColor = SettingsStyle.accent
-        let divider = NSBox()
-        divider.boxType = .custom
-        divider.borderWidth = 0
-        divider.fillColor = SettingsStyle.violet
-        for child in [heading, divider, page] {
+        let icon = MotionIcon.imageView(image, size: 34)
+        let header = NSStackView(views: [icon, heading])
+        header.spacing = 12
+        header.alignment = .centerY
+        let frame = HUDFrame()
+        for child in [frame, header, page] {
             child.translatesAutoresizingMaskIntoConstraints = false
             body.addSubview(child)
         }
         NSLayoutConstraint.activate([
-            heading.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: 24),
-            heading.topAnchor.constraint(equalTo: body.topAnchor, constant: 22),
-            divider.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
-            divider.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -24),
-            divider.topAnchor.constraint(equalTo: heading.bottomAnchor, constant: 14),
-            divider.heightAnchor.constraint(equalToConstant: 1),
+            frame.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: 24),
+            frame.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -24),
+            frame.topAnchor.constraint(equalTo: body.topAnchor, constant: 16),
+            frame.heightAnchor.constraint(equalToConstant: 57),
+            header.leadingAnchor.constraint(equalTo: frame.leadingAnchor, constant: 17),
+            header.trailingAnchor.constraint(lessThanOrEqualTo: frame.trailingAnchor, constant: -12),
+            header.centerYAnchor.constraint(equalTo: frame.centerYAnchor),
             page.leadingAnchor.constraint(equalTo: body.leadingAnchor),
             page.trailingAnchor.constraint(equalTo: body.trailingAnchor),
-            page.topAnchor.constraint(equalTo: divider.bottomAnchor),
+            page.topAnchor.constraint(equalTo: frame.bottomAnchor),
             page.bottomAnchor.constraint(equalTo: body.bottomAnchor),
         ])
     }

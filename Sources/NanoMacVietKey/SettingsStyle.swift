@@ -7,7 +7,6 @@ enum SettingsStyle {
     static let activeEdge = color(dark: (0.21, 0.57, 0.57), light: (0.31, 0.61, 0.62))
     static let selection = color(dark: (0.10, 0.23, 0.29), light: (0.77, 0.91, 0.92))
     static let accent = color(dark: (0.35, 0.96, 0.87), light: (0.01, 0.35, 0.38))
-    static let violet = color(dark: (0.67, 0.61, 1), light: (0.36, 0.23, 0.63))
     static let console = color(dark: (0.017, 0.028, 0.05), light: (0.91, 0.969, 0.967))
 
     private static func color(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat)) -> NSColor {
