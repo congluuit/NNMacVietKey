@@ -35,6 +35,11 @@ final class AppSettings {
         set { defaults.set(newValue, forKey: "finderCutEnabled") }
     }
 
+    var selectsSourceAtStartup: Bool {
+        get { defaults.bool(forKey: "selectsSourceAtStartup") }
+        set { defaults.set(newValue, forKey: "selectsSourceAtStartup") }
+    }
+
     var restoresForeignWords: Bool {
         get { defaults.object(forKey: "restoresForeignWords") as? Bool ?? true }
         set { defaults.set(newValue, forKey: "restoresForeignWords") }

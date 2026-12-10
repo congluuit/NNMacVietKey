@@ -1,5 +1,6 @@
 import AppKit
 import Carbon
+import ServiceManagement
 import UniformTypeIdentifiers
 import VietnameseCore
 
@@ -13,6 +14,12 @@ final class SettingsWindow: NSWindowController {
     }
     private let sourceStatus = NSTextField(wrappingLabelWithString: "")
     private let activateSource = NSButton(title: "Chọn NANO làm nguồn nhập", target: nil, action: nil)
+    private lazy var launchAtLogin = SettingsToggleRow("Tự mở khi đăng nhập macOS", target: self,
+                                                       action: #selector(changeLoginItem(_:)))
+    private lazy var selectAtStartup = SettingsToggleRow("Chọn NANO khi khởi động", target: self,
+                                                        action: #selector(changeStartupSource(_:)))
+    private let loginItemStatus = NSTextField(wrappingLabelWithString: "")
+    private let openLoginItems = NSButton(title: "Mở Mục đăng nhập", target: nil, action: nil)
     private lazy var vietnameseMode = SettingsToggleRow("Bộ gõ tiếng Việt", target: self, action: #selector(changeVietnameseMode))
     private lazy var restore = SettingsToggleRow("Tự khôi phục tiếng Anh", detail: "Giữ các từ như text, expect và user.",
                                                 target: self, action: #selector(changeRestore))
@@ -128,15 +135,19 @@ final class SettingsWindow: NSWindowController {
         }
         shortcutStatus.isHidden = !active || !settings.keyboardShortcutEnabled || keyboardAvailable
         keyboardPermission.isHidden = !active || keyboardAuthorized || !settings.keyboardShortcutEnabled
-        finderKeyboardPermission.isHidden = !finderEnabled || keyboardAuthorized
+        finderKeyboardPermission.isHidden = !finderEnabled || !finderAuthorized || finderAvailable || keyboardAuthorized
         finderPermission.isHidden = !finderEnabled || finderAuthorized
-        revealInputMethod.isHidden = !finderEnabled || (finderAuthorized && keyboardAuthorized)
-        if finderEnabled {
-            finderStatus.stringValue = finderAvailable
-                ? "Phím tắt đang hoạt động trong cửa sổ Finder."
-                : "Finder cần quyền Trợ năng và Giám sát bàn phím cho bản NANO trong Input Methods. Sau khi cấp quyền, thoát rồi mở lại NANO."
-        } else {
+        revealInputMethod.isHidden = !finderEnabled || finderAvailable
+        if !finderEnabled {
             finderStatus.stringValue = "Phím tắt đang tắt."
+        } else if finderAvailable {
+            finderStatus.stringValue = "Phím tắt đang hoạt động trong cửa sổ Finder."
+        } else if !finderAuthorized {
+            finderStatus.stringValue = "Cấp quyền Trợ năng cho bộ gõ NANO trong Input Methods rồi mở lại NANO."
+        } else if !keyboardAuthorized {
+            finderStatus.stringValue = "macOS chưa cho NANO nhận phím. Thử cấp quyền Giám sát bàn phím rồi mở lại NANO."
+        } else {
+            finderStatus.stringValue = "NANO chưa nhận được phím Finder. Hãy mở lại bộ gõ."
         }
     }
 
@@ -145,6 +156,8 @@ final class SettingsWindow: NSWindowController {
     }
 
     func reloadControls() {
+        selectAtStartup.control.state = settings.selectsSourceAtStartup ? .on : .off
+        reloadLoginItem()
         method.isSecondSelected = settings.method == .vni
         toneStyle.isSecondSelected = settings.toneStyle == .traditional
         restore.control.state = settings.restoresForeignWords ? .on : .off
@@ -160,6 +173,40 @@ final class SettingsWindow: NSWindowController {
             ? "Gõ tieengs Vieetj để thử “tiếng Việt”." : "Gõ tie6ng1 Vie6t5 để thử “tiếng Việt”."
         replacements.reloadToggle()
         reloadApplications()
+    }
+
+    func reloadLoginItem() {
+        guard Bundle.main.bundleIdentifier == InputSource.bundleID else { return }
+        let status = SMAppService.mainApp.status
+        launchAtLogin.control.state = status == .enabled || status == .requiresApproval ? .on : .off
+        openLoginItems.isHidden = status != .requiresApproval
+        loginItemStatus.isHidden = status != .requiresApproval
+        loginItemStatus.stringValue = "Bật NANO trong Mục đăng nhập để macOS cho phép tự mở."
+    }
+
+    @objc private func changeLoginItem(_ sender: NSSwitch) {
+        do {
+            if sender.state == .on {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+            reloadLoginItem()
+        } catch {
+            reloadLoginItem()
+            loginItemStatus.stringValue = "macOS chưa lưu được mục đăng nhập. \(error.localizedDescription)"
+            loginItemStatus.isHidden = false
+            openLoginItems.isHidden = false
+        }
+    }
+
+    @objc private func changeStartupSource(_ sender: NSSwitch) {
+        settings.selectsSourceAtStartup = sender.state == .on
+        if settings.selectsSourceAtStartup { selectInputSource() }
+    }
+
+    @objc private func showLoginItems() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 
     func setFinderChangeInProgress(_ inProgress: Bool) {
@@ -190,6 +237,12 @@ final class SettingsWindow: NSWindowController {
         activateSource.action = #selector(activateNano)
         keyboardPermission.target = self
         keyboardPermission.action = #selector(askForKeyboardPermission)
+        openLoginItems.target = self
+        openLoginItems.action = #selector(showLoginItems)
+        let isInputMethod = Bundle.main.bundleIdentifier == InputSource.bundleID
+        launchAtLogin.isHidden = !isInputMethod
+        loginItemStatus.isHidden = true
+        openLoginItems.isHidden = true
 
         let options = NSGridView(views: [
             [label("Kiểu gõ"), method], [label("Cách đặt dấu"), toneStyle],
@@ -239,10 +292,12 @@ final class SettingsWindow: NSWindowController {
         sourceStatus.textColor = SettingsStyle.accent
         let escapeHelp = NSTextField(labelWithString: "Nhấn Esc trong lúc gõ để trả từ về chuỗi phím ban đầu.")
         let body = layout(
-            [sourceStatus, activateSource, options, vietnameseMode, restore, quickTelex, capitalizes, shortcut,
+            [sourceStatus, activateSource, launchAtLogin, loginItemStatus, openLoginItems, selectAtStartup,
+             options, vietnameseMode, restore, quickTelex, capitalizes, shortcut,
              shortcutStatus, keyboardPermission,
              sampleTitle, sampleHint, console, escapeHelp],
-            expand: [sourceStatus, vietnameseMode, restore, quickTelex, capitalizes, shortcut, shortcutStatus, console]
+            expand: [sourceStatus, launchAtLogin, loginItemStatus, selectAtStartup, vietnameseMode, restore,
+                     quickTelex, capitalizes, shortcut, shortcutStatus, console]
         )
         body.setCustomSpacing(4, after: sampleTitle)
         return page(containing: body)

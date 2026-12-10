@@ -25,7 +25,7 @@ final class KeyboardObserver {
         self.didEnterSecureInput = didEnterSecureInput
     }
 
-    var canObserveKeyboard: Bool { CGPreflightListenEventAccess() }
+    var canObserveKeyboard: Bool { tap != nil || CGPreflightListenEventAccess() }
     var canControlFinder: Bool { AXIsProcessTrusted() && CGPreflightPostEventAccess() }
     var isObservingKeyboard: Bool { tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false }
     var isInterceptingForFinder: Bool { allowsFinderInterception && isObservingKeyboard }
@@ -40,7 +40,7 @@ final class KeyboardObserver {
         let shouldInterceptFinder = finder.enabled && canControlFinder
         let shouldFollowEnglish = followsEnglishLayout && AXIsProcessTrusted()
         let needsInterception = shouldInterceptFinder || shouldFollowEnglish
-        guard (shortcutEnabled || needsInterception), canObserveKeyboard else {
+        guard shortcutEnabled || needsInterception else {
             stop()
             return
         }
@@ -54,7 +54,8 @@ final class KeyboardObserver {
         }
 
         stop()
-        guard !secureInput else { return }
+        let canListen = CGPreflightListenEventAccess()
+        guard !secureInput, needsInterception || canListen else { return }
         let eventTypes: [CGEventType] = [
             .flagsChanged, .keyDown, .keyUp, .leftMouseDown, .rightMouseDown, .otherMouseDown,
             .leftMouseUp, .rightMouseUp, .otherMouseUp,
@@ -76,11 +77,13 @@ final class KeyboardObserver {
         if tap == nil, needsInterception {
             allowsFinderInterception = false
             allowsEnglishInterception = false
-            tap = CGEvent.tapCreate(
-                tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
-                eventsOfInterest: mask, callback: callback,
-                userInfo: Unmanaged.passUnretained(self).toOpaque()
-            )
+            if shortcutEnabled, canListen {
+                tap = CGEvent.tapCreate(
+                    tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+                    eventsOfInterest: mask, callback: callback,
+                    userInfo: Unmanaged.passUnretained(self).toOpaque()
+                )
+            }
         }
         guard let tap else { return }
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)

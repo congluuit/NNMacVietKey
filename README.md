@@ -14,6 +14,8 @@ Bộ gõ tiếng Việt cho macOS với Telex, VNI, gõ tắt, chế độ Việ
 2. Trong Finder, nhấn **Command + Shift + G**, nhập `~/Library/Input Methods`, rồi chép **NANO MacVietKey.app** ở thư mục gốc của gói tải vào đó. Nếu thư mục chưa có, hãy tạo thư mục đó trong `~/Library`.
 3. Chép **NANO MacVietKey.app** bên trong thư mục **Launcher** vào `/Applications` hoặc `~/Applications`. Mở ứng dụng này để vào Cài đặt.
 4. Trong Cài đặt NANO, bấm **Chọn NANO làm nguồn nhập**. Nếu macOS chưa liệt kê nguồn nhập, hãy đăng xuất rồi đăng nhập lại. Bạn cũng có thể thêm nguồn từ **Cài đặt hệ thống → Bàn phím → Nhập văn bản → Sửa**, trong nhóm tiếng Việt.
+
+Trong **Cài đặt → Gõ tiếng Việt**, bật **Tự mở khi đăng nhập macOS** và **Chọn NANO khi khởi động** để dùng NANO sau khi đăng nhập. Bạn vẫn có thể đổi nguồn nhập trong phiên làm việc từ thanh menu macOS.
 5. Mở menu **VI/EN**, chọn Telex hoặc VNI, rồi thử gõ trong TextEdit. **VI** dùng tiếng Việt, **EN** giữ nguyên các phím bạn gõ.
 
 Gói phát hành hiện được ký ad hoc. Nếu macOS chặn lần mở đầu tiên, xác minh nguồn tải và dùng **Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Vẫn mở** nếu macOS cung cấp nút đó. [Hướng dẫn của Apple](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
@@ -61,7 +63,7 @@ Mở **Cài đặt → Gõ tắt**. Nhập chữ viết tắt và nội dung, r�
 ## Command + X trong Finder
 
 1. Chọn **Command + X trong Finder** trong popup **VI/EN**.
-2. Nếu popup hiện **Thiết lập quyền cho Finder…**, dùng các nút ở đó để mở **Giám sát bàn phím** và **Trợ năng**. **Hiện bộ gõ trong Finder** chỉ đúng bản NANO trong `~/Library/Input Methods` cần cấp quyền. Sau khi cấp quyền, thoát rồi mở lại NANO. Nếu Karabiner đang remap cùng hai phím tắt, hãy tắt riêng rule đó.
+2. Nếu popup hiện **Thiết lập quyền cho Finder…**, cấp **Trợ năng** cho bộ gõ trong `~/Library/Input Methods`. Nút **Hiện bộ gõ trong Finder** mở vị trí của bản này. Nếu NANO hiện yêu cầu **Giám sát bàn phím**, cấp thêm quyền đó. Sau khi cấp quyền, thoát rồi mở lại NANO. Nếu Karabiner đang remap cùng hai phím tắt, hãy tắt riêng rule đó.
 3. Chọn tệp hoặc thư mục trong Finder rồi nhấn **Command + X**.
 4. Khi banner **Đã cắt … mục** xuất hiện, mở thư mục đích và nhấn **Command + V**. Finder xử lý việc di chuyển và các hộp thoại trùng tên.
 

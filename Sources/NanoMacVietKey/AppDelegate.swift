@@ -61,6 +61,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self, selector: #selector(inputSourceDidChange(_:)), name: InputSource.selectionDidChange, object: nil
         )
         didFinishLaunching = true
+        if settings.selectsSourceAtStartup {
+            _ = InputSource.select()
+            refreshPermissions()
+            updateMenu()
+        }
         updater.start()
         if settingsRequestedOnLaunch {
             showSettings()
@@ -83,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidBecomeActive(_ notification: Notification) {
         refreshPermissions()
+        settingsWindow?.reloadLoginItem()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -347,11 +353,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func requestSetupPermissions() {
-        if !keyboard.canObserveKeyboard {
-            requestKeyboardPermission()
-        }
         if settings.finderCutEnabled && !keyboard.canControlFinder {
             requestFinderPermission()
+        } else if !keyboard.canObserveKeyboard {
+            requestKeyboardPermission()
         }
     }
 
