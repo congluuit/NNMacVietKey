@@ -118,8 +118,10 @@ extension FinderFileView {
                 if list == nil {
                     if Self.listRoles.contains(role) {
                         let identifier = string(node, kAXIdentifierAttribute)
-                        list = (node, role)
-                        contentPaneVerified = role == kAXGridRole || role == "AXCollectionList" ||
+                        let isCollection = role == "AXCollectionList" ||
+                            (role == kAXListRole && string(node, kAXSubroleAttribute) == "AXCollectionList")
+                        list = (node, isCollection ? "AXCollectionList" : role)
+                        contentPaneVerified = role == kAXGridRole || isCollection ||
                             identifier == "ListView"
                     } else if !Self.fileViewDescendants.contains(role) {
                         return nil
